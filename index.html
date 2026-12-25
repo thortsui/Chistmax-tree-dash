@@ -138,7 +138,7 @@ const CFG={
   dmg:{small:10,big:20,snow:10,sleigh:25},
   size:{small:.8,big:.8*2.3,snow:.75},
   // 難度：[開局, ramp 秒時]
-  ramp:30, fastAt:30, crazyAt:60,
+  ramp:30, fastAt:30, crazyAt:30,
   santaWarn:[.85,.55], santaFast:.85,             // 30 秒後再縮短 15%
   elfWarn:[.95,.70],   elfFast:1.25,
   speed:[22,30],       speedFast:1.12,
@@ -722,7 +722,7 @@ function director(){
   const t=game.time,f=game.flags;
   while(game.spawnI<CFG.spawn.length&&t>=CFG.spawn[game.spawnI][0])spawnThrower(CFG.spawn[game.spawnI++][1]);
   if(!f.fast&&isFast()){f.fast=1;banner('加速！')} if(!f.crazy&&isCrazy()){f.crazy=1;banner('瘋狂時刻！')}
-  const busy=!isCrazy()&&(game.squads.length||game.sleigh); // 60 秒前一次只來一波
+  const busy=!isCrazy()&&(game.squads.length||game.sleigh); // 瘋狂時刻前一次只來一波
   if(!busy&&!game.squads.length&&t>=game.nextElf)spawnElves();
   else if(!busy&&!game.sleigh&&t>=game.nextSleigh)spawnSleigh();
 }
