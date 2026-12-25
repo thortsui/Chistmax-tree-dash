@@ -153,6 +153,8 @@ const CFG={
   rest:[.5,1.2], snowRest:2.2,
   jelly:{duck:.34,stretch:.38,stiff:270,damp:8.5,sway:.0055}, // 壓扁比例、拉長比例、彈力、阻尼、甩動
   streak:.17,                                     // 速度線長度＝速度 × 這個秒數
+  cam:{pitch:45*Math.PI/180,dist:[10.4,11.5],ahead:1.1}, // 俯角固定；距離 [橫式, 直式]；ahead＝畫面往前多看一點
+  leafStay:3,                                     // 落葉停留秒數，之後 1 秒縮小消失
   hintUntil:25, maxPile:420
 };
 
@@ -263,10 +265,13 @@ const planks=(base,rows)=>(g,w,h)=>{
 const DW=3.5,DH=3.9,LANES=[-4.2,0,4.2];      // 門寬、門高、東西牆三道門的位置
 const wallTex=canvasTex(512,512,planks([19,40,21],6));
 const wallMat=new THREE.MeshStandardMaterial({roughness:.85,map:wallTex});
-function wallBox(w,h,x,y,z,ry){
+// 四面牆各一組（0 北 1 東 2 南 3 西）；鏡頭移到牆外時把那一面連同家具藏起來。roomTop 是屋頂，只在標題和結算出現
+const sideG=[0,1,2,3].map(()=>{const g=new THREE.Group();scene.add(g);return g}),roomTop=new THREE.Group();scene.add(roomTop);
+const WH=11; // 牆比屋頂高，俯視時才不會看到牆頂外面
+function wallBox(side,w,h,x,y,z,ry){
   const g=new THREE.BoxGeometry(w,h,.3),uv=g.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/5,(uv.getY(i)*h+y-h/2)/5);
-  const m=new THREE.Mesh(g,wallMat);m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;scene.add(m);
+  const m=new THREE.Mesh(g,wallMat);m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;sideG[side].add(m);
 }
 const doors=[];
 const doorGeo=(()=>{const w=DW/2,a=[part(rbox(w+.02,DH,.16,.03),'#8a4a26',w/2,DH/2,0)];
@@ -274,11 +279,11 @@ const doorGeo=(()=>{const w=DW/2,a=[part(rbox(w+.02,DH,.16,.03),'#8a4a26',w/2,DH
 const furniture=[],lights=[];
 function addDoor(side,off){                  // side: 0 北 1 東 2 南 3 西
   const g=new THREE.Group(),ns=side%2===0,sg=side===0||side===3?-1:1;
-  const x=ns?off:sg*RX,z=ns?sg*RZ:off; g.position.set(x,0,z); g.rotation.y=[0,-PI/2,PI,PI/2][side]; scene.add(g);
+  const x=ns?off:sg*RX,z=ns?sg*RZ:off; g.position.set(x,0,z); g.rotation.y=[0,-PI/2,PI,PI/2][side]; sideG[side].add(g);
   const L=new THREE.Group(),R=new THREE.Group(); L.position.x=-DW/2;R.position.x=DW/2;
   const l=mesh(doorGeo),r=mesh(doorGeo); r.rotation.y=PI; L.add(l);R.add(r); g.add(L,R);
   const fr=mesh(merge([part(rbox(.28,DH+.2,.5,.08),'#5b2f1a',-DW/2-.12,DH/2,0),part(rbox(.28,DH+.2,.5,.08),'#5b2f1a',DW/2+.12,DH/2,0),part(rbox(DW+.7,.34,.55,.1),'#5b2f1a',0,DH+.16,0),
-    ...Array.from({length:9},(_,i)=>part(sph(.2,8,6),i%2?'#2f6b35':'#3b7d3d',(i-4)*.42,DH+.42+cos((i-4)*.35)*.16,.2,{sy:.8})),
+    ...Array.from({length:9},(_,i)=>part(sph(.2,8,6),i%2?'#f1e6d2':'#d9b56a',(i-4)*.42,DH+.42+cos((i-4)*.35)*.16,.2,{sy:.8})),
     part(sph(.13),'#d8352a',-.13,DH+.58,.42),part(sph(.13),'#d8352a',.13,DH+.58,.42)]));
   g.add(fr);
   const d={side,off,x,z,nx:ns?0:-sg,nz:ns?-sg:0,L,R,open:0,until:-1}; doors.push(d); return d;
@@ -287,38 +292,39 @@ for(const s of[0,2])addDoor(s,0);
 for(const s of[1,3])for(const l of LANES)addDoor(s,l);
 { // 牆面（在門的位置留洞）
   const seg=(side,holes)=>{const ns=side%2===0,H=ns?RX:RZ,sg=side===0||side===3?-1:1,ry=ns?0:PI/2;let a=-H;
-    const put=(c,w,y,h)=>w>.01&&wallBox(w,h,ns?c:sg*(RX+.15),y,ns?sg*(RZ+.15):c,ry);
-    for(const o of holes){put((a+o-DW/2)/2,o-DW/2-a,RH/2,RH);put(o,DW,(RH+DH)/2,RH-DH);a=o+DW/2}
-    put((a+H)/2,H-a,RH/2,RH)};
+    const put=(c,w,y,h)=>w>.01&&wallBox(side,w,h,ns?c:sg*(RX+.15),y,ns?sg*(RZ+.15):c,ry);
+    for(const o of holes){put((a+o-DW/2)/2,o-DW/2-a,WH/2,WH);put(o,DW,(WH+DH)/2,WH-DH);a=o+DW/2}
+    put((a+H)/2,H-a,WH/2,WH)};
   seg(0,[0]);seg(2,[0]);seg(1,LANES);seg(3,LANES);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(RX*2+.6,RZ*2+.6),new THREE.MeshStandardMaterial({color:lin('#4b2a19'),roughness:1}));
-  top.rotation.x=PI/2;top.position.y=RH;scene.add(top);
+  top.rotation.x=PI/2;top.position.y=RH;roomTop.add(top);
 }
 { // 家具
-  const F=(...a)=>furniture.push(part(...a)), zN=-RZ, zS=RZ;
+  let fs=4;const F=(...a)=>furniture.push({...part(...a),side:fs}), zN=-RZ, zS=RZ;
   for(const x of[-7,-2.4,2.4,7])F(rbox(.4,.45,RZ*2,.08),'#3b2013',x,RH-.25,0);
-  F(rbox(2.6,4.4,.8,.1),'#7a4030',-5.8,5.4,zN+.4);F(rbox(3,.3,1,.1),'#5b2f1a',-5.8,3.75,zN+.45); // 煙囪
+  fs=0;F(rbox(2.6,4.4,.8,.1),'#7a4030',-5.8,5.4,zN+.4);F(rbox(3,.3,1,.1),'#5b2f1a',-5.8,3.75,zN+.45); // 煙囪
   // 松枝燈串
-  const cols=['#ff5b4a','#ffd65c','#6fdc6a','#6ab8ff','#ff9ad5'];let n=0;
+  const cols=['#ff5b4a','#ffd65c','#ff9a3c','#6ab8ff','#ff9ad5'];let n=0;
   const strand=(x0,z0,x1,z1,sp)=>{const L=hypot(x1-x0,z1-z0),c=Math.round(L/.36);for(let i=0;i<=c;i++){const k=i/c,y=6.5-abs(sin(k*PI*sp))*.75,x=lerp(x0,x1,k),z=lerp(z0,z1,k);
-    F(sph(.21,7,5),i%2?'#2c6632':'#387a3b',x,y,z,{ry:i,sx:1.1,sy:.75});
-    if(i%3===0)lights.push(part(sph(.1,8,6),cols[n++%5],x+(abs(x)>RX-1?-Math.sign(x)*.2:0),y-.18,z+(abs(z)>RZ-1?-Math.sign(z)*.2:0)))}};
-  const o=.25;strand(-RX+o,-RZ+o+.6,RX-o,-RZ+o+.6,5);strand(RX-o,-RZ+o,RX-o,RZ-o,4);strand(RX-o,RZ-o,-RX+o,RZ-o,5);strand(-RX+o,RZ-o,-RX+o,-RZ+o,4);
-  const fm=mesh(merge(furniture),clay,false);scene.add(fm);
+    F(sph(.16,7,5),i%2?'#f1e6d2':'#d9b56a',x,y,z,{ry:i,sx:1.1,sy:.75});
+    if(i%3===0)lights.push({side:fs,...part(sph(.1,8,6),cols[n++%5],x+(abs(x)>RX-1?-Math.sign(x)*.2:0),y-.18,z+(abs(z)>RZ-1?-Math.sign(z)*.2:0))})}};
+  const o=.25;strand(-RX+o,-RZ+o+.6,RX-o,-RZ+o+.6,5);fs=1;strand(RX-o,-RZ+o,RX-o,RZ-o,4);fs=2;strand(RX-o,RZ-o,-RX+o,RZ-o,5);fs=3;strand(-RX+o,RZ-o,-RX+o,-RZ+o,4);
+  [...sideG,roomTop].forEach((g,i)=>g.add(mesh(merge(furniture.filter(f=>f.side===i)),clay,false)));
 }
-const bulbs=[0,1].map(k=>{const m=new THREE.Mesh(merge(lights.filter((_,i)=>i%2===k)),glow.clone());scene.add(m);return m});
+const bulbMats=[glow.clone(),glow.clone()];sideG.forEach((g,sd)=>bulbMats.forEach((m,k)=>g.add(new THREE.Mesh(merge(lights.filter((l,i)=>l.side===sd&&i%2===k)),m))));
 // 屋外：雪地、松樹、月亮、飄雪
 {
-  const out=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshStandardMaterial({color:lin('#9db4dc'),roughness:1}));out.rotation.x=-PI/2;out.position.y=-.06;scene.add(out);
+  const out=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshStandardMaterial({color:lin('#4a5d88'),roughness:1}));out.rotation.x=-PI/2;out.position.y=-.06;scene.add(out);
   for(const [x,z]of[[7,-40],[-40,9],[40,9],[-6,40]]){const m=new THREE.Mesh(sph(2.6,20,14),new THREE.MeshBasicMaterial({color:lin('#fff4cf')}));m.position.set(x,11,z);scene.add(m)}
 }
 const snowN=700,snowPos=new Float32Array(snowN*3);
 const snowPut=(i,y)=>{let x,z;do{x=rnd(-24,24);z=rnd(-24,24)}while(abs(x)<RX+1&&abs(z)<RZ+1);snowPos.set([x,y,z],i*3)};
 for(let i=0;i<snowN;i++)snowPut(i,rnd(0,12));
 const snow=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(snowPos,3)),new THREE.PointsMaterial({color:0xffffff,size:.16}));snow.frustumCulled=false;scene.add(snow);
+snow.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','gl_PointSize=min(gl_PointSize,9.0);\n#include <fog_vertex>')}; // 靠近鏡頭的雪花不要變成大方塊
 
 /* ========================= 禮物與角色模型 ========================= */
-const GC=[['#d8352a','#ffe08a'],['#2f8f4e','#fff3dc'],['#3a74c4','#ffd65c'],['#e8a92e','#c62f2a'],['#8b4bb0','#ffd9ec']];
+const GC=[['#d8352a','#ffe08a'],['#fff3e6','#d8352a'],['#3a74c4','#ffd65c'],['#e8a92e','#c62f2a'],['#8b4bb0','#ffd9ec']];
 const giftGeo=GC.map(([a,b])=>merge([part(rbox(1,.92,1,.12),a,0,-.04,0),part(rbox(.2,.95,1.03,.04),b,0,-.04,0),part(rbox(1.03,.95,.2,.04),b,0,-.04,0),
   part(tor(.15,.055,12),b,-.14,.52,0,{rz:.5}),part(tor(.15,.055,12),b,.14,.52,0,{rz:-.5}),part(sph(.08,8,6),b,0,.48,0)]));
 const snowGeo=merge([part(new THREE.IcosahedronGeometry(.5,2),'#f4f9ff')]);
@@ -344,15 +350,29 @@ async function loadModels(){
   await Promise.all(Object.entries(window.MODEL_DATA).map(async([k,b64])=>{
     const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;const parse=()=>new Promise((ok,no)=>{setTimeout(no,8000,Error('載入逾時：'+k));loader.parse(bin.slice(0),'',ok,no)});
     const g=await parse().catch(parse); // 偶爾卡住時自動重試一次
-    g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
+    g.scene.traverse(o=>{if(o.isMesh){noGreen(k,o.geometry);o.castShadow=o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
       const m=o.material;if(m.metalness>.3){m.metalness=.25;m.roughness=.35}if(m.normalMap)m.normalMap.anisotropy=2}});
     g.scene.updateMatrixWorld(true);LIB[k]=g.scene}));
   delete window.MODEL_DATA;
 }
+// 模型裡接近聖誕樹的綠色頂點換成別的顏色（保留原本明暗）。數字＝目標色相、飽和度、亮度倍率
+const NO_GREEN={santa:[.08,.45,.8],sleigh:[.11,.75,1.5],fireplace:[.1,.5,1.7],bookcase:[.59,.4,1.1],sofa:[.6,.32,1],armchair:[.6,.32,1],cedar:[.6,.3,2.4],wreath:[.1,.5,1.8],poinsettia:[.12,.55,1.3],train:[.59,.55,1.2]};
+function noGreen(k,geo){
+  const c=geo.attributes.color;if(!c||!(NO_GREEN[k]||k==='elf'))return;
+  const M=c.normalized?(c.array.BYTES_PER_ELEMENT===1?255:65535):1,col=new THREE.Color(),h={},pos=geo.attributes.position;
+  geo.computeBoundingBox();const b=geo.boundingBox,H=b.max.y-b.min.y;
+  for(let i=0;i<c.count;i++){
+    col.setRGB(c.getX(i)/M,c.getY(i)/M,c.getZ(i)/M).convertLinearToSRGB().getHSL(h);if(h.h<.17||h.h>.54||h.s<.12)continue;
+    if(k==='elf'){const y=(pos.getY(i)-b.min.y)/H; // 紅白小精靈：衣服和鞋子白、帽子紅白相間
+      const red=y>.66?floor((y-.66)*17)%2===0:y<.14;red?col.setHSL(.01,.72,clamp(h.l*1.25,.3,.55)):col.setHSL(.09,.55,clamp(h.l*2.3,.72,.93))}
+    else{const[t,sa,li]=NO_GREEN[k];col.setHSL(t,sa,clamp(h.l*li,.06,.9))}
+    col.convertSRGBToLinear();c.setXYZ(i,col.r*M,col.g*M,col.b*M);
+  }
+}
 const cloneModel=k=>THREE.SkeletonUtils.clone(LIB[k]);
 const bone=(g,n)=>g.getObjectByName(n);
 function decorate(){ // 佈置客廳與屋外
-  const put=(k,x,y,z,s,ry=0,cast=true)=>{const m=cloneModel(k);m.position.set(x,y,z);m.scale.setScalar(s);m.rotation.y=ry;if(!cast)m.traverse(o=>o.castShadow=false);scene.add(m);return m};
+  const put=(k,x,y,z,s,ry=0,cast=true)=>{const m=cloneModel(k);m.position.set(x,y,z);m.scale.setScalar(s);m.rotation.y=ry;if(!cast)m.traverse(o=>o.castShadow=false);sideG[z<0?0:2].add(m);return m};
   const N=-RZ,S=RZ;
   put('fireplace',-5.8,0,N+.85,2.6);pendulum=bone(put('clock',-2.75,0,N+.42,1.95),'pendulum');
   put('bookcase',4.35,0,N+.42,2.3);put('bookcase',6.95,0,N+.42,2.3);put('poinsettia',9.6,0,N+.8,4);put('poinsettia',-9.6,0,N+.8,4);
@@ -360,8 +380,8 @@ function decorate(){ // 佈置客廳與屋外
   for(const[x,z,r]of[[-5.8,N+.83,0],[-5.8,S-.05,PI],[4.6,S-.05,PI],[5.65,N+.05,0]])put('wreath',x,z===N+.05?5.1:r?4.1:4.75,z,2.3,r,false);
   // 屋外雪松：同一個網格重複繪製
   const src=[];LIB.cedar.traverse(o=>o.isMesh&&src.push(o));const spots=[];
-  for(let i=0;i<44;i++){const t=i/44*PI*2+rnd(-.05,.05),r=rnd(18,32),x=cos(t)*r,z=sin(t)*r;if(abs(x)<8&&abs(z)<21||abs(z)<7&&abs(x)<22)continue;spots.push([x,z,rnd(1,1.9),t])}
-  for(const z of[-8.4,8.4])for(const x of[-1,1])spots.push([x*rnd(19,24),z,1.2,z]);
+  for(let i=0;i<44;i++){const t=i/44*PI*2+rnd(-.05,.05),r=rnd(25,34),x=cos(t)*r,z=sin(t)*r;if(abs(x)<8&&abs(z)<21||abs(z)<7&&abs(x)<22)continue;spots.push([x,z,rnd(1,1.9),t])}
+  for(const z of[-8.4,8.4])for(const x of[-1,1])spots.push([x*rnd(26,30),z,1.4,z]);
   for(const o of src){const im=new THREE.InstancedMesh(o.geometry,o.material,spots.length);im.frustumCulled=false;
     spots.forEach(([x,z,s,r],i)=>{dummy.position.set(x,-.05,z);dummy.rotation.set(0,r,0);dummy.scale.setScalar(s);dummy.updateMatrix();im.setMatrixAt(i,M4.multiplyMatrices(dummy.matrix,o.matrixWorld))});scene.add(im)}
 }
@@ -441,9 +461,9 @@ function particles(geo,n,mat){
     step(dt,leaf){let ch=false;for(let i=0;i<n;i++){const p=a[i];if(!p.on)continue;ch=true;
       p.vy-=(leaf?7:16)*dt;if(leaf&&p.vy<-2.2)p.vy=-2.2;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=1-1.6*dt;p.vz*=1-1.6*dt;p.rx+=p.vr*dt;p.ry+=p.vr*.6*dt;p.life-=dt;
       p.x=clamp(p.x,-RX+.3,RX-.3);p.z=clamp(p.z,-RZ+.3,RZ-.3);
-      if(p.y<.05){p.y=.05;if(leaf){p.on=false;p.rx=0}else{p.vy*=-.4;p.vx*=.6;p.vz*=.6}}
+      if(p.y<.05){p.y=.05;if(leaf){if(p.life>99){p.life=CFG.leafStay+1;p.vr=0;p.rx=0}p.vx=p.vz=0}else{p.vy*=-.4;p.vx*=.6;p.vz*=.6}}
       if(p.life<0)p.on=false;
-      dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx,p.ry,0);dummy.scale.setScalar(p.life<0?0:p.s*min(1,p.life*4));dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
+      dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx,p.ry,0);dummy.scale.setScalar(p.life<0?0:p.s*min(1,p.life*(leaf?1:4)));dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
       if(ch)m.instanceMatrix.needsUpdate=true}};
 }
 const fallen=particles(leafGeo,LEAVES,new THREE.MeshStandardMaterial({roughness:.9}));
@@ -496,7 +516,7 @@ const audio=(()=>{
 
 /* ========================= 遊戲狀態 ========================= */
 const P={x:0,z:0,y:0,vy:0,kx:0,kz:0,hp:100,inv:0,duck:false,air:false,face:0,sy:1,sv:0,step:0,buf:0,speedNow:0};
-const cam={yaw:0,pitch:.42,shake:0,pos:new THREE.Vector3(0,4,8)};
+const cam={yaw:0,shake:0,pos:new THREE.Vector3(0,4,8)};
 const input={jx:0,jy:0,keys:new Set(),duckBtn:false};
 const game={state:'title',time:0,gifts:0,bigs:0,attacks:[],actors:[],squads:[],sleigh:null,spawnI:0,nextElf:0,nextSleigh:0,seen:new Set(),overT:0,clock:0,flags:{}};
 let best=parseFloat(store.get('treedash.best'))||0;
@@ -527,12 +547,13 @@ const openDoor=(d,sec)=>{d.until=max(d.until,game.clock+sec)};
 /* ---------- 預警圖形 ---------- */
 const unit=new THREE.BoxGeometry(1,1,1),flat=new THREE.PlaneGeometry(1,1);flat.rotateX(-PI/2);
 const redMat=o=>new THREE.MeshBasicMaterial({color:0xff1408,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+const airShade=new THREE.MeshBasicMaterial({color:0x1a0c06,transparent:true,opacity:.2,depthWrite:false});
 let layerN=0;
 function telegraph(a){
   const g=new THREE.Group(),L=a.len,w=a.w;a.mFill=redMat(.3);a.mEdge=redMat(.9);
   const add=(geo,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.renderOrder=3;g.add(m);return m};
   if(a.air){const h=a.size,y=a.y,t=.07;
-    add(unit,a.mFill,0,y,L/2,w,h,L);
+    add(unit,a.mFill,0,y,L/2,w,h,L);add(flat,airShade,0,.035,L/2,w*.8,1,L); // 地上只有灰影，襯托紅框浮在空中
     for(const sx of[-1,1])for(const sy of[-1,1])add(unit,a.mEdge,sx*w/2,y+sy*h/2,L/2,t,t,L);
     for(const z of[0,L]){for(const s of[-1,1]){add(unit,a.mEdge,0,y+s*h/2,z,w,t,t);add(unit,a.mEdge,s*w/2,y,z,t,h,t)}}
     a.prog=add(unit,a.mFill,0,y,0,w,h,.05);
@@ -546,19 +567,24 @@ function rayLen(x,z,dx,dz){ // 到地毯另一頭的距離
   const bx=HX+.55,bz=HZ+.55;return min(dx?((dx>0?bx:-bx)-x)/dx:1e9,dz?((dz>0?bz:-bz)-z)/dz:1e9)}
 function lateral(a,x=P.x,z=P.z){return abs((x-a.sx)*a.dz-(z-a.sz)*a.dx)}
 const hitR=a=>CFG.player.radius+a.size*.42;
+// 空中與地上各半：記錄兩者差額，抽籤時把差額補回來（禮物、雪球分開算）
+const bias={gift:0,snow:0},kindOf=type=>type==='snow'?'snow':'gift';
+function drawAir(type){const b=bias[kindOf(type)];if(game.time<CFG.airFrom)return false;return b>=2?false:b<=-2?true:random()<.5-b*.15}
 const aimedCount=()=>game.attacks.reduce((n,a)=>n+(a.aimed?1:0),0);
 
 /* ---------- 產生一次攻擊 ---------- */
 function createAttack(owner,type,warn,spd){
   const x=owner.x,z=owner.z,n=owner.n,within=(tx,tz)=>{const l=hypot(tx-x,tz-z)||1;return((tx-x)*n[0]+(tz-z)*n[1])/l>=cos(CFG.maxAngle)};
-  let tx,tz,aimed=false,air=game.time>=CFG.airFrom&&random()<.5;
-  if(aimedCount()<CFG.aim.find(c=>game.time>=c[0])[1]&&random()<CFG.aimChance&&within(P.x,P.z)){
-    aimed=true;tx=P.x;tz=P.z;const o=game.attacks.find(a=>a.aimed);if(o)air=o.air; // 兩個瞄準攻擊同種類，才有辦法一次躲掉
+  let tx,tz,aimed=false,air=drawAir(type);
+  const mate=game.attacks.find(a=>a.aimed),bk=bias[kindOf(type)]; // 同時瞄準的攻擊必須同種類，才有辦法一次躲掉
+  if(!(mate&&(mate.air?bk>=3:bk<=-3))&&aimedCount()<CFG.aim.find(c=>game.time>=c[0])[1]&&random()<CFG.aimChance&&within(P.x,P.z)){
+    aimed=true;tx=P.x;tz=P.z;if(mate)air=mate.air;
   }else{
     let bs=-1;for(let i=0;i<14;i++){const cx=rnd(-HX,HX),cz=rnd(-HZ,HZ);if(!within(cx,cz))continue;
       let d=hypot(cx-P.x,cz-P.z);for(const a of game.attacks)d=min(d,hypot(cx-a.tx,cz-a.tz));const l=hypot(cx-x,cz-z)||1;d+=random()*2;if(abs((P.x-x)*(cz-z)-(P.z-z)*(cx-x))/l<1.3)d*=.3;if(d>bs){bs=d;tx=cx;tz=cz}}
     if(bs<0){tx=x+n[0]*8;tz=z+n[1]*8}
   }
+  bias[kindOf(type)]+=air?1:-1;
   const l=hypot(tx-x,tz-z)||1,size=CFG.size[type];
   const a={type,air,aimed,tx,tz,sx:x,sz:z,dx:(tx-x)/l,dz:(tz-z)/l,size,w:size+.3,warn,speed:spd,t:0,d:0,fly:false,owner,color:floor(random()*GC.length)};
   a.y=air?(type==='big'?1.38+size/2:1.9):size/2;a.len=rayLen(x,z,a.dx,a.dz);
@@ -765,23 +791,26 @@ function drawTree(dt){
 
 /* ========================= 鏡頭 ========================= */
 const look=new THREE.Vector3(),want=new THREE.Vector3();
+const showSides=f=>sideG.forEach((g,i)=>g.visible=f(i));
 function updateCamera(dt,snap){
-  const[fx,fz]=fwd(),D=camera.aspect<1?8.6:7.9;
-  let back=cos(cam.pitch)*D,up=sin(cam.pitch)*D+1.2;
-  const bx=RX-.8,bz=RZ-1.5,lim=(p,d,b)=>abs(d)<1e-4?99:((d>0?b:-b)-p)/d;
-  const free=max(1.6,min(lim(P.x,-fx,bx),lim(P.z,-fz,bz)));
-  if(back>free){up=max(up,min(6.6,up+(back-free)*.45));back=free}
-  want.set(P.x-fx*back,min(up,RH-.7),P.z-fz*back);cam.pos.lerp(want,snap?1:1-Math.exp(-22*dt));
-  camera.position.copy(cam.pos);cam.shake=max(0,cam.shake-dt*2);
+  const[fx,fz]=fwd(),C=CFG.cam,D=C.dist[camera.aspect<1?1:0],back=cos(C.pitch)*D,up=sin(C.pitch)*D;
+  // 看著樹前方一點的地面，方向永遠是往下 45 度
+  look.set(P.x+fx*C.ahead,1+P.y*.12,P.z+fz*C.ahead);
+  want.set(look.x-fx*back,look.y+up,look.z-fz*back);
+  if(snap)cam.pos.copy(want).sub(look);else cam.pos.lerp(want.sub(look),1-Math.exp(-22*dt)); // 相對位置平滑，樹不會在畫面上飄
+  camera.position.copy(look).add(cam.pos);camera.lookAt(look);
+  cam.shake=max(0,cam.shake-dt*2);
   if(cam.shake>0){const s=cam.shake*cam.shake*.45;camera.position.x+=rnd(-s,s);camera.position.y+=rnd(-s,s);camera.position.z+=rnd(-s,s)}
-  look.set(P.x+fx*2,1.25+P.y*.15,P.z+fz*2);camera.lookAt(look);
-  // 擋在鏡頭與樹之間的角色暫時隱藏
-  const ax=camera.position.x,az=camera.position.z,dx=P.x-ax,dz=P.z-az,L2=dx*dx+dz*dz||1;
-  const block=(x,z,r)=>{const t=((x-ax)*dx+(z-az)*dz)/L2,k=clamp(t,0,.86);return hypot(x-ax-dx*k,z-az-dz*k)<r};
-  for(const a of game.actors)a.g.visible=!block(a.x,a.z,1.25);
-  for(const q of game.squads)for(const e of q.elves)e.g.visible=e.state!=='gone'&&!block(e.x,e.z,.9);
+  const c=camera.position;roomTop.visible=false;
+  showSides(i=>[c.z>-RZ+.6,c.x<RX-.6,c.z<RZ-.6,c.x>-RX+.6][i]);
+  // 真的擋在鏡頭與樹之間的角色暫時隱藏（要比視線高才算）
+  const dx=P.x-c.x,dz=P.z-c.z,L2=dx*dx+dz*dz||1;
+  const block=(x,z,r,h)=>{const t=((x-c.x)*dx+(z-c.z)*dz)/L2,k=clamp(t,0,.97);return lerp(c.y,.6+P.y,k)<h+.3&&hypot(x-c.x-dx*k,z-c.z-dz*k)<r};
+  for(const a of game.actors)a.g.visible=!block(a.x,a.z,1.2,KIND[a.kind].h);
+  for(const q of game.squads)for(const e of q.elves)e.g.visible=e.state!=='gone'&&!block(e.x,e.z,.8,KIND.elf.h);
 }
 function stageCamera(){ // 標題與結算用的固定鏡頭
+  showSides(()=>true);roomTop.visible=true;
   const tall=camera.aspect<1,over=game.state==='over',sway=sin(game.clock*.35)*.35;
   if(over){camera.position.set(sway,tall?3.6:3.1,RZ-.7);camera.lookAt(0,tall?2.1:1.9,-1)}
   else{camera.position.set(sway,2.1,tall?8.4:7.4);camera.lookAt(0,tall?1.1:innerHeight<480?.75:1.45,0)}
@@ -796,7 +825,7 @@ function updateHUD(){
   $('fill').style.width=P.hp+'%';$('fill').style.background=c;$('pct').textContent=P.hp+'%';$('time').textContent=game.time.toFixed(1);
   const n={l:0,r:0},[fx,fz]=fwd();
   const mark=(x,z)=>{V3.set(x,1.2,z).applyMatrix4(camera.matrixWorldInverse);const behind=V3.z>-.1;V3.applyMatrix4(camera.projectionMatrix);
-    if(behind||abs(V3.x)>1){const side=(x-camera.position.x)*-fz+(z-camera.position.z)*fx>0?'r':'l';if(n[side]<2)n[side]++}};
+    if(behind||abs(V3.x)>1||V3.y<-1){const side=(x-camera.position.x)*-fz+(z-camera.position.z)*fx>0?'r':'l';if(n[side]<2)n[side]++}};
   for(const a of game.attacks)if(!a.fly)mark(a.sx,a.sz);if(game.sleigh&&!game.sleigh.run)mark(game.sleigh.tele.sx,game.sleigh.z);
   for(const s of['l','r'])arrows[s].forEach((e,i)=>e.style.opacity=i<n[s]?.65+.35*sin(game.clock*22):0);
   let hint=null,bt=.75;
@@ -814,9 +843,9 @@ function clearWorld(){
 }
 function releaseInput(){input.keys.clear();input.jx=input.jy=0;input.duckBtn=false;$('nub').style.transform='';pointers.clear()}
 function startGame(){
-  clearWorld();releaseInput();
+  bias.gift=bias.snow=0;clearWorld();releaseInput();
   Object.assign(P,{x:0,z:1.5,y:0,vy:0,kx:0,kz:0,hp:100,inv:0,duck:false,air:false,face:PI,ox:0,oz:1.5,sy:1,sv:4,buf:0,speedNow:0});
-  Object.assign(cam,{yaw:0,pitch:.42,shake:0});
+  Object.assign(cam,{yaw:0,shake:0});
   Object.assign(game,{state:'play',time:0,gifts:0,bigs:0,spawnI:0,nextElf:CFG.elfFrom,nextSleigh:CFG.sleighFrom,seen:new Set(),flags:{},overT:0});
   tree.g.rotation.set(0,PI,0);treeLook(100);updateCamera(0,true);show('hud');document.activeElement&&document.activeElement.blur();audio.start();
 }
@@ -862,14 +891,14 @@ const pile=(()=>{
 /* ========================= 操作 ========================= */
 const pointers=new Map();
 const setTouch=()=>document.body.classList.add('touch');if(coarse)setTouch();
-function turn(dx,dy){const k=3.6/max(520,min(innerWidth,innerHeight)*1.15);cam.yaw-=dx*k;cam.pitch=clamp(cam.pitch+dy*k*.7,.12,1.05)} // 往右滑看右邊
+function turn(dx){const k=3.6/max(520,min(innerWidth,innerHeight)*1.15);cam.yaw-=dx*k} // 往右滑看右邊；俯角固定，上下滑沒有作用
 function bind(el,role){
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch')setTouch();if(game.state!=='play')return;e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
     pointers.set(e.pointerId,{role,x:e.clientX,y:e.clientY});
     if(role==='jump')jump();if(role==='duck')input.duckBtn=true;if(role==='joy')joy(e);
   });
-  el.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;if(p.role==='joy')joy(e);else{turn(e.clientX-p.x,e.clientY-p.y);p.x=e.clientX;p.y=e.clientY}});
+  el.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;if(p.role==='joy')joy(e);else{turn(e.clientX-p.x);p.x=e.clientX;p.y=e.clientY}});
   const up=e=>{const p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(p.role==='duck')input.duckBtn=false;if(p.role==='joy'){input.jx=input.jy=0;$('nub').style.transform=''}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
 }
@@ -893,7 +922,7 @@ $('sound').onclick=()=>{audio.toggle();$('sound').textContent='聲音：'+(audio
 /* ========================= 主迴圈 ========================= */
 function ambient(dt){
   const t=game.clock;fireLight.intensity=1.5+sin(t*11)*.15+sin(t*17.3)*.14;if(pendulum)pendulum.rotation.z=sin(t*3)*.12;
-  bulbs.forEach((b,i)=>b.material.color.setScalar((floor(t*1.6)%2===i)?1:.45));
+  bulbMats.forEach((m,i)=>m.color.setScalar((floor(t*1.6)%2===i)?1:.45));
   for(const d of doors){const w=game.clock<d.until?1:0;if(d.open===w)continue;d.open+=clamp(w-d.open,-dt*4,dt*7);d.L.rotation.y=d.open*1.9;d.R.rotation.y=-d.open*1.9}
   for(let i=0;i<snowN;i++){snowPos[i*3+1]-=dt*1.6;snowPos[i*3]+=sin(t+i)*dt*.15;if(snowPos[i*3+1]<0)snowPut(i,12)}snow.geometry.attributes.position.needsUpdate=true;
 }
@@ -920,7 +949,7 @@ function frame(now){
 loadModels().then(()=>{decorate();$('start').disabled=false;$('start').textContent='開始逃跑'})
   .catch(e=>{console.error(e);$('start').textContent='載入失敗，請重新整理'});
 treeLook(100);treeFace('happy');tree.g.rotation.y=0;show('title');requestAnimationFrame(frame);
-if(/[?&]debug/.test(location.search))window.DEBUG={game,P,cam,input,CFG,step,jump,startGame,renderer,scene,camera,hurt,spawnSleigh,spawnElves,lateral,hitR,createAttack};
+if(/[?&]debug/.test(location.search))window.DEBUG={game,P,cam,input,CFG,step,jump,startGame,renderer,scene,camera,hurt,spawnSleigh,spawnElves,bias,lateral,hitR,createAttack};
 </script>
 </body>
 </html>
