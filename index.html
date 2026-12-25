@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1710">
+<title>移動聖誕樹</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--cream:#fff3dc;--red:#d8352a;--dark:#2a1710;--green:#4fae4a;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--dark);color:var(--cream);
+  font-family:Huninn,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd65c;outline-offset:3px}
+.layer{position:fixed;inset:0;pointer-events:none}
+#edge{background:radial-gradient(ellipse at center,transparent 45%,rgba(220,20,10,.75));opacity:0}
+
+#bar{position:absolute;left:calc(14px + var(--sl));top:calc(14px + var(--st));width:min(46vw,300px)}
+#bar .lab{display:flex;justify-content:space-between;font-size:16px;margin-bottom:4px;text-shadow:0 2px 3px #000a}
+#bar .track{height:18px;border-radius:9px;background:#1b0d08b0;padding:3px}
+#fill{height:100%;width:100%;border-radius:6px;background:var(--green);transition:width .2s,background .2s}
+#right{position:absolute;right:calc(14px + var(--sr));top:calc(12px + var(--st));display:flex;gap:12px;align-items:center}
+#time{font-size:30px;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px #000b}
+#pauseBtn{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:#1b0d08b0;display:grid;place-items:center}
+#banner{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(38px,9vw,72px);color:#ffe27a;text-shadow:0 4px 0 #9c1f16,0 8px 18px #000a;opacity:0}
+#banner.go{animation:ban 1.7s ease-out}
+@keyframes ban{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.12)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+
+#joy{position:absolute;left:calc(8px + var(--sl));bottom:calc(8px + var(--sb));width:180px;height:180px;pointer-events:auto;touch-action:none;display:none}
+#joy::before{content:"";position:absolute;inset:26px;border-radius:50%;background:#fff3dc24;border:3px solid #fff3dc70}
+#nub{position:absolute;left:60px;top:60px;width:60px;height:60px;border-radius:50%;background:#fff3dcd0;box-shadow:0 3px 8px #0007}
+.act{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;width:66px;height:66px;font-size:22px;line-height:1.1;
+  background:#fff3dcd8;color:#4a2415;box-shadow:0 4px 0 #0005}
+.act small{display:block;font-size:12px}
+.act.on{transform:translateY(3px);background:#ffd65c}
+.act.hint::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:6px solid #ff2a1c;animation:pul .3s infinite alternate}
+@keyframes pul{to{transform:scale(1.1)}}
+#jump{right:calc(18px + var(--sr));bottom:calc(100px + var(--sb))}
+#duck{right:calc(92px + var(--sr));bottom:calc(24px + var(--sb))}
+.touch #joy{display:block}
+.touch .act{width:88px;height:88px;font-size:28px}
+.touch .act small{display:none}
+.touch #jump{bottom:calc(118px + var(--sb))}
+.touch #duck{right:calc(104px + var(--sr));bottom:calc(26px + var(--sb))}
+
+.arrow{position:absolute;width:0;height:0;border:20px solid transparent;opacity:0;filter:drop-shadow(0 0 5px #000a)}
+.arrow.l{left:calc(6px + var(--sl));border-right:28px solid #ff2a1c;border-left:0}
+.arrow.r{right:calc(6px + var(--sr));border-left:28px solid #ff2a1c;border-right:0}
+
+.screen{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+  padding:calc(22px + var(--st)) 20px calc(26px + var(--sb))}
+h1{font-weight:400;font-size:clamp(46px,12vmin,92px);line-height:1.1;color:#fff;text-shadow:0 5px 0 #b3271d,0 10px 24px #000a}
+.how{list-style:none;padding:0;margin:0 0 16px;font-size:clamp(16px,2.6vmin,20px);line-height:1.6;text-shadow:0 2px 4px #000}
+.big{pointer-events:auto;font-size:26px;padding:14px 38px;border-radius:40px;background:var(--red);color:#fff;box-shadow:0 6px 0 #8a1a12,0 12px 22px #0007}
+.big:disabled{opacity:.7}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #8a1a12}
+.alt{pointer-events:auto;font-size:20px;padding:12px 28px;border-radius:30px;background:var(--cream);color:#4a2415}
+#pause{background:#1b0d08c4;pointer-events:auto;justify-content:center;gap:18px}
+#pause h2{font-weight:400;font-size:44px}
+#stats{display:flex;gap:clamp(18px,6vw,56px);justify-content:center;text-shadow:0 2px 5px #000}
+#stats dt{font-size:16px}#stats dd{margin:0;font-size:clamp(28px,7vmin,48px);font-variant-numeric:tabular-nums}
+#rec{height:26px;font-size:20px;color:#ffe27a;text-shadow:0 2px 4px #000}
+@media (orientation:landscape) and (max-height:480px){
+  h1{font-size:44px}.how{font-size:15px;margin-bottom:8px;line-height:1.4}.big{font-size:20px;padding:10px 30px}
+  .screen{padding-top:12px;padding-bottom:14px}.touch .act{width:76px;height:76px}.touch #jump{bottom:104px}.touch #duck{right:96px;bottom:18px}
+  #joy{transform:scale(.86);transform-origin:left bottom}}
+</style>
+</head>
+<body>
+<div id="edge" class="layer"></div>
+
+<div id="hud" class="layer" hidden>
+  <div id="bar"><div class="lab"><span>樹葉</span><span id="pct">100%</span></div><div class="track"><div id="fill"></div></div></div>
+  <div id="right"><span id="time">0.0</span>
+    <button id="pauseBtn" aria-label="暫停"><svg width="18" height="20" fill="#fff3dc"><rect width="6" height="20" rx="2"/><rect x="12" width="6" height="20" rx="2"/></svg></button></div>
+  <div id="arrows"></div>
+  <div id="banner" role="status"></div>
+  <div id="joy"><div id="nub"></div></div>
+  <button id="duck" class="act" tabindex="-1">蹲<small>Shift</small></button>
+  <button id="jump" class="act" tabindex="-1">跳<small>空白鍵</small></button>
+</div>
+
+<div id="title" class="layer screen">
+  <h1>移動聖誕樹</h1>
+  <div>
+    <ul class="how">
+      <li>地上的紅線：跳過去，或走開</li>
+      <li>空中的紅框：蹲下來，或走開</li>
+      <li>寬寬的紅線是雪橇，只能走開！</li>
+    </ul>
+    <button id="start" class="big" disabled>佈置客廳中…</button>
+  </div>
+</div>
+
+<div id="pause" class="layer screen" hidden>
+  <h2>暫停</h2>
+  <button id="resume" class="big">繼續逃跑</button>
+  <button id="sound" class="alt">聲音：開</button>
+</div>
+
+<div id="over" class="layer screen" hidden>
+  <div>
+    <dl id="stats">
+      <div><dt>存活時間</dt><dd id="rTime"></dd></div>
+      <div><dt>禮物總數</dt><dd id="rGift"></dd></div>
+      <div><dt>最佳紀錄</dt><dd id="rBest"></dd></div>
+    </dl>
+    <p id="rec"></p>
+  </div>
+  <button id="again" class="big">再玩一次</button>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/SkeletonUtils.js"></script>
+<script src="vendor/meshopt_decoder.js"></script>
+<script src="assets/models.js"></script>
+<script>
+'use strict';
+/* ========================= 可調整數值 ========================= */
+const CFG={
+  field:{hx:7.3,hz:6.05},                         // 玩家活動範圍（半寬）
+  room:{hx:11,hz:9.8,h:7.5},
+  player:{speed:8.8,duckMul:.5,jumpH:2.2,airTime:.7,fastFall:-24,inv:1,radius:.5,standH:2.45,duckH:1.15},
+  dmg:{small:10,big:20,snow:10,sleigh:25},
+  size:{small:.8,big:.8*2.3,snow:.75},
+  // 難度：[開局, ramp 秒時]
+  ramp:30, fastAt:30, crazyAt:60,
+  santaWarn:[.85,.55], santaFast:.85,             // 30 秒後再縮短 15%
+  elfWarn:[.95,.70],   elfFast:1.25,
+  speed:[22,30],       speedFast:1.12,
+  sleighWarn:[1.25,.90], sleighSpeed:27,
+  bigWarnAdd:.1, bigSpeed:.88, bigFrom:5, bigChance:.4, airFrom:2,
+  tempo:{santa:1.1,santa2:1.5,snowman:1.25},
+  spawn:[[0,'santa'],[3,'santa'],[9,'snowman'],[12,'santa'],[23,'santa'],[31,'snowman'],[36,'santa'],[44,'snowman']],
+  elfFrom:13, elfSeven:20, elfGap:[9,5], elfEvery:[.48,.36],
+  sleighFrom:19, sleighGap:[11,6],
+  caps:[[78,6],[60,5],[30,4],[8,2],[0,1]],        // 同時出手的聖誕老人＋雪人
+  aim:[[18,4],[8,2],[0,1]], aimChance:.9, maxAngle:55*Math.PI/180,
+  rest:[.5,1.2], snowRest:2.2,
+  jelly:{duck:.34,stretch:.38,stiff:270,damp:8.5,sway:.0055}, // 壓扁比例、拉長比例、彈力、阻尼、甩動
+  hintUntil:25, maxPile:420
+};
+
+/* ========================= 小工具 ========================= */
+const $=id=>document.getElementById(id);
+const {PI,sin,cos,abs,min,max,hypot,random,floor,sqrt}=Math;
+const clamp=(v,a,b)=>max(a,min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, rnd=(a,b)=>a+random()*(b-a);
+const pick=a=>a[floor(random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const HX=CFG.field.hx,HZ=CFG.field.hz,RX=CFG.room.hx,RZ=CFG.room.hz,RH=CFG.room.h;
+
+/* ========================= 渲染器 ========================= */
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); }
+catch(e){ document.querySelector('.how').innerHTML='<li>'+(window.THREE?'這個瀏覽器無法使用 3D（WebGL），請換一個瀏覽器。':'3D 引擎載入失敗，請檢查網路後重新整理。')+'</li>'; $('start').hidden=true; throw e; }
+document.body.prepend(renderer.domElement);
+const canvas=renderer.domElement;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const coarse=matchMedia('(pointer:coarse)').matches;
+let pixelRatio=min(devicePixelRatio||1,2);
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#101a3a').convertSRGBToLinear();
+const camera=new THREE.PerspectiveCamera(58,1,.1,90);
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<1?74:58; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth,innerHeight,false);
+}
+addEventListener('resize',resize); resize();
+
+/* ========================= 幾何產生器 ========================= */
+const dummy=new THREE.Object3D(),M4=new THREE.Matrix4();
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const sph=(r,w=16,h=12)=>new THREE.SphereGeometry(r,w,h);
+const cyl=(a,b,h,s=14)=>new THREE.CylinderGeometry(a,b,h,s);
+const tor=(r,t,s=20)=>new THREE.TorusGeometry(r,t,8,s);
+function rbox(w,h,d,r=.1){               // 圓角方塊
+  r=min(r,w/2,h/2,d/2);
+  const g=new THREE.BoxGeometry(w,h,d,5,5,5),p=g.attributes.position,n=g.attributes.normal;
+  const map=(v,s)=>{const a=s/2,i=Math.round((v/s+.5)*5);return [-a,-a+r*.35,-a+r,a-r,a-r*.35,a][i]};
+  const v=new THREE.Vector3(),q=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){
+    v.set(map(p.getX(i),w),map(p.getY(i),h),map(p.getZ(i),d));
+    q.set(clamp(v.x,-w/2+r,w/2-r),clamp(v.y,-h/2+r,h/2-r),clamp(v.z,-d/2+r,d/2-r));
+    v.sub(q).normalize(); n.setXYZ(i,v.x,v.y,v.z); p.setXYZ(i,q.x+v.x*r,q.y+v.y*r,q.z+v.z*r);
+  } return g;
+}
+// 把許多上色零件合併成一個網格，減少繪製次數
+const part=(geo,color,x=0,y=0,z=0,o={})=>({geo,color,x,y,z,...o});
+function merge(parts){
+  let nv=0,ni=0; for(const p of parts){nv+=p.geo.attributes.position.count;ni+=p.geo.index?p.geo.index.count:p.geo.attributes.position.count}
+  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),I=new Uint32Array(ni);
+  const m=new THREE.Matrix4(),nm=new THREE.Matrix3(),v=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  let o=0,k=0;
+  for(const p of parts){
+    const s=p.s||1; e.set(p.rx||0,p.ry||0,p.rz||0); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(p.x,p.y,p.z),q,new THREE.Vector3((p.sx||1)*s,(p.sy||1)*s,(p.sz||1)*s)); nm.getNormalMatrix(m);
+    const a=p.geo.attributes.position,b=p.geo.attributes.normal,c=lin(p.color);
+    for(let i=0;i<a.count;i++){
+      v.fromBufferAttribute(a,i).applyMatrix4(m).toArray(P,(o+i)*3);
+      v.fromBufferAttribute(b,i).applyMatrix3(nm).normalize().toArray(N,(o+i)*3); c.toArray(C,(o+i)*3);
+    }
+    if(p.geo.index) for(let i=0;i<p.geo.index.count;i++) I[k++]=p.geo.index.getX(i)+o;
+    else for(let i=0;i<a.count;i++) I[k++]=i+o;
+    o+=a.count;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3));
+  g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setIndex(new THREE.BufferAttribute(I,1)); return g;
+}
+const clay=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72});
+const glow=new THREE.MeshBasicMaterial({vertexColors:true});
+function mesh(geo,mat=clay,cast=true){const m=new THREE.Mesh(geo,mat);m.castShadow=cast;m.receiveShadow=true;return m}
+
+/* ========================= 燈光與房屋 ========================= */
+scene.add(new THREE.HemisphereLight(0xffe6c4,0x6b4a38,.62));
+const sun=new THREE.DirectionalLight(0xffe2b8,.75); sun.position.set(5,14,6); sun.castShadow=true;
+sun.shadow.mapSize.setScalar(coarse?1024:2048);
+Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:32}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.03;
+scene.add(sun);
+const fireLight=new THREE.PointLight(0xff7a2a,1.5,15,1.6); fireLight.position.set(-5.8,1.5,-RZ+2); scene.add(fireLight);
+
+function canvasTex(w,h,draw,rx=1,ry=1){
+  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;
+}
+const planks=(base,rows)=>(g,w,h)=>{
+  const ph=h/rows;
+  for(let i=0;i<rows;i++){
+    g.fillStyle=`hsl(${base[0]+rnd(-3,3)} ${base[1]}% ${base[2]+rnd(-3.5,3.5)}%)`;g.fillRect(0,i*ph,w,ph);
+    g.strokeStyle='rgba(20,8,2,.13)';g.lineWidth=2;
+    for(let k=0;k<5;k++){const y=(i+random())*ph;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd(-6,6),w*.6,y+rnd(-6,6),w,y);g.stroke()}
+    g.fillStyle='rgba(15,5,0,.5)';g.fillRect(0,i*ph,w,3);g.fillRect(floor(rnd(.1,.9)*w),i*ph,3,ph);
+  }};
+{
+  const floorM=new THREE.Mesh(new THREE.PlaneGeometry(RX*2,RZ*2),new THREE.MeshStandardMaterial({roughness:.7,map:canvasTex(512,512,planks([22,42,25],8),3,3)}));
+  floorM.rotation.x=-PI/2;floorM.receiveShadow=true;scene.add(floorM);
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(HX*2+1.1,HZ*2+1.1),new THREE.MeshStandardMaterial({roughness:1,map:canvasTex(1024,848,(g,w,h)=>{
+    g.fillStyle='#c3ab80';g.fillRect(0,0,w,h);
+    for(let i=0;i<9000;i++){g.fillStyle=random()<.5?'rgba(255,245,220,.16)':'rgba(120,90,50,.10)';g.fillRect(random()*w,random()*h,5,2)}
+    g.strokeStyle='#b98d5a';g.lineWidth=14;g.strokeRect(26,26,w-52,h-52);g.strokeStyle='#efe2c4';g.lineWidth=5;g.strokeRect(46,46,w-92,h-92);
+    g.strokeStyle='rgba(170,130,80,.45)';g.lineWidth=6;g.translate(w/2,h/2);
+    for(let i=0;i<6;i++){g.rotate(PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-200);for(const y of[90,140]){g.moveTo(-42,-y-38);g.lineTo(0,-y);g.lineTo(42,-y-38)}g.stroke()}
+  })}));
+  rug.rotation.x=-PI/2;rug.position.y=.02;rug.receiveShadow=true;scene.add(rug);
+}
+const DW=3.5,DH=3.9,LANES=[-4.2,0,4.2];      // 門寬、門高、東西牆三道門的位置
+const wallTex=canvasTex(512,512,planks([19,40,21],6));
+const wallMat=new THREE.MeshStandardMaterial({roughness:.85,map:wallTex});
+function wallBox(w,h,x,y,z,ry){
+  const g=new THREE.BoxGeometry(w,h,.3),uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/5,(uv.getY(i)*h+y-h/2)/5);
+  const m=new THREE.Mesh(g,wallMat);m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;scene.add(m);
+}
+const doors=[];
+const doorGeo=(()=>{const w=DW/2,a=[part(rbox(w+.02,DH,.16,.03),'#8a4a26',w/2,DH/2,0)];
+  for(const y of[1,2.75])a.push(part(rbox(w-.5,1.25,.24,.06),'#a35c31',w/2,y,0));a.push(part(sph(.09),'#e8b84a',w-.22,1.9,.16),part(sph(.09),'#e8b84a',w-.22,1.9,-.16));return merge(a)})();
+const furniture=[],lights=[];
+function addDoor(side,off){                  // side: 0 北 1 東 2 南 3 西
+  const g=new THREE.Group(),ns=side%2===0,sg=side===0||side===3?-1:1;
+  const x=ns?off:sg*RX,z=ns?sg*RZ:off; g.position.set(x,0,z); g.rotation.y=[0,-PI/2,PI,PI/2][side]; scene.add(g);
+  const L=new THREE.Group(),R=new THREE.Group(); L.position.x=-DW/2;R.position.x=DW/2;
+  const l=mesh(doorGeo),r=mesh(doorGeo); r.rotation.y=PI; L.add(l);R.add(r); g.add(L,R);
+  const fr=mesh(merge([part(rbox(.28,DH+.2,.5,.08),'#5b2f1a',-DW/2-.12,DH/2,0),part(rbox(.28,DH+.2,.5,.08),'#5b2f1a',DW/2+.12,DH/2,0),part(rbox(DW+.7,.34,.55,.1),'#5b2f1a',0,DH+.16,0),
+    ...Array.from({length:9},(_,i)=>part(sph(.2,8,6),i%2?'#2f6b35':'#3b7d3d',(i-4)*.42,DH+.42+cos((i-4)*.35)*.16,.2,{sy:.8})),
+    part(sph(.13),'#d8352a',-.13,DH+.58,.42),part(sph(.13),'#d8352a',.13,DH+.58,.42)]));
+  g.add(fr);
+  const d={side,off,x,z,nx:ns?0:-sg,nz:ns?-sg:0,L,R,open:0,until:-1}; doors.push(d); return d;
+}
+for(const s of[0,2])addDoor(s,0);
+for(const s of[1,3])for(const l of LANES)addDoor(s,l);
+{ // 牆面（在門的位置留洞）
+  const seg=(side,holes)=>{const ns=side%2===0,H=ns?RX:RZ,sg=side===0||side===3?-1:1,ry=ns?0:PI/2;let a=-H;
+    const put=(c,w,y,h)=>w>.01&&wallBox(w,h,ns?c:sg*(RX+.15),y,ns?sg*(RZ+.15):c,ry);
+    for(const o of holes){put((a+o-DW/2)/2,o-DW/2-a,RH/2,RH);put(o,DW,(RH+DH)/2,RH-DH);a=o+DW/2}
+    put((a+H)/2,H-a,RH/2,RH)};
+  seg(0,[0]);seg(2,[0]);seg(1,LANES);seg(3,LANES);
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(RX*2+.6,RZ*2+.6),new THREE.MeshStandardMaterial({color:lin('#4b2a19'),roughness:1}));
+  top.rotation.x=PI/2;top.position.y=RH;scene.add(top);
+}
+{ // 家具
+  const F=(...a)=>furniture.push(part(...a)), zN=-RZ, zS=RZ;
+  for(const x of[-7,-2.4,2.4,7])F(rbox(.4,.45,RZ*2,.08),'#3b2013',x,RH-.25,0);
+  F(rbox(2.6,4.4,.8,.1),'#7a4030',-5.8,5.4,zN+.4);F(rbox(3,.3,1,.1),'#5b2f1a',-5.8,3.75,zN+.45); // 煙囪
+  // 松枝燈串
+  const cols=['#ff5b4a','#ffd65c','#6fdc6a','#6ab8ff','#ff9ad5'];let n=0;
+  const strand=(x0,z0,x1,z1,sp)=>{const L=hypot(x1-x0,z1-z0),c=Math.round(L/.36);for(let i=0;i<=c;i++){const k=i/c,y=6.5-abs(sin(k*PI*sp))*.75,x=lerp(x0,x1,k),z=lerp(z0,z1,k);
+    F(sph(.21,7,5),i%2?'#2c6632':'#387a3b',x,y,z,{ry:i,sx:1.1,sy:.75});
+    if(i%3===0)lights.push(part(sph(.1,8,6),cols[n++%5],x+(abs(x)>RX-1?-Math.sign(x)*.2:0),y-.18,z+(abs(z)>RZ-1?-Math.sign(z)*.2:0)))}};
+  const o=.25;strand(-RX+o,-RZ+o+.6,RX-o,-RZ+o+.6,5);strand(RX-o,-RZ+o,RX-o,RZ-o,4);strand(RX-o,RZ-o,-RX+o,RZ-o,5);strand(-RX+o,RZ-o,-RX+o,-RZ+o,4);
+  const fm=mesh(merge(furniture),clay,false);scene.add(fm);
+}
+const bulbs=[0,1].map(k=>{const m=new THREE.Mesh(merge(lights.filter((_,i)=>i%2===k)),glow.clone());scene.add(m);return m});
+// 屋外：雪地、松樹、月亮、飄雪
+{
+  const out=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshStandardMaterial({color:lin('#9db4dc'),roughness:1}));out.rotation.x=-PI/2;out.position.y=-.06;scene.add(out);
+  for(const [x,z]of[[7,-40],[-40,9],[40,9],[-6,40]]){const m=new THREE.Mesh(sph(2.6,20,14),new THREE.MeshBasicMaterial({color:lin('#fff4cf')}));m.position.set(x,11,z);scene.add(m)}
+}
+const snowN=700,snowPos=new Float32Array(snowN*3);
+const snowPut=(i,y)=>{let x,z;do{x=rnd(-24,24);z=rnd(-24,24)}while(abs(x)<RX+1&&abs(z)<RZ+1);snowPos.set([x,y,z],i*3)};
+for(let i=0;i<snowN;i++)snowPut(i,rnd(0,12));
+const snow=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(snowPos,3)),new THREE.PointsMaterial({color:0xffffff,size:.16}));snow.frustumCulled=false;scene.add(snow);
+
+/* ========================= 禮物與角色模型 ========================= */
+const GC=[['#d8352a','#ffe08a'],['#2f8f4e','#fff3dc'],['#3a74c4','#ffd65c'],['#e8a92e','#c62f2a'],['#8b4bb0','#ffd9ec']];
+const giftGeo=GC.map(([a,b])=>merge([part(rbox(1,.92,1,.12),a,0,-.04,0),part(rbox(.2,.95,1.03,.04),b,0,-.04,0),part(rbox(1.03,.95,.2,.04),b,0,-.04,0),
+  part(tor(.15,.055,12),b,-.14,.52,0,{rz:.5}),part(tor(.15,.055,12),b,.14,.52,0,{rz:-.5}),part(sph(.08,8,6),b,0,.48,0)]));
+const snowGeo=merge([part(new THREE.IcosahedronGeometry(.5,2),'#f4f9ff')]);
+const projGeo=(type,c)=>type==='snow'?snowGeo:giftGeo[c];
+
+// 素材庫模型：assets/models.js 由 tools/pack_assets.mjs 產生
+const LIB={};
+const KIND={santa:{h:2.6,s:3.15},snowman:{h:2.75,s:1.98},elf:{h:1.75,s:2.5}};
+async function loadModels(){
+  await MeshoptDecoder.ready;const loader=new THREE.GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(Object.entries(window.MODEL_DATA).map(async([k,b64])=>{
+    const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;const parse=()=>new Promise((ok,no)=>{setTimeout(no,8000,Error('載入逾時：'+k));loader.parse(bin.slice(0),'',ok,no)});
+    const g=await parse().catch(parse); // 偶爾卡住時自動重試一次
+    g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
+      const m=o.material;if(m.metalness>.3){m.metalness=.25;m.roughness=.35}if(m.normalMap)m.normalMap.anisotropy=2}});
+    g.scene.updateMatrixWorld(true);LIB[k]=g.scene}));
+  delete window.MODEL_DATA;
+}
+const cloneModel=k=>THREE.SkeletonUtils.clone(LIB[k]);
+const bone=(g,n)=>g.getObjectByName(n);
+function decorate(){ // 佈置客廳與屋外
+  const put=(k,x,y,z,s,ry=0,cast=true)=>{const m=cloneModel(k);m.position.set(x,y,z);m.scale.setScalar(s);m.rotation.y=ry;if(!cast)m.traverse(o=>o.castShadow=false);scene.add(m);return m};
+  const N=-RZ,S=RZ;
+  put('fireplace',-5.8,0,N+.85,2.6);pendulum=bone(put('clock',-2.75,0,N+.42,1.95),'pendulum');
+  put('bookcase',4.35,0,N+.42,2.3);put('bookcase',6.95,0,N+.42,2.3);put('poinsettia',9.6,0,N+.8,4);put('poinsettia',-9.6,0,N+.8,4);
+  put('sofa',-5.8,0,S-.85,1.75,PI);put('armchair',4.6,0,S-.85,1.85,PI);put('train',7.4,.02,S-.65,4.2,PI/2);put('poinsettia',-2.9,0,S-.7,3.2);
+  for(const[x,z,r]of[[-5.8,N+.83,0],[-5.8,S-.05,PI],[4.6,S-.05,PI],[5.65,N+.05,0]])put('wreath',x,z===N+.05?5.1:r?4.1:4.75,z,2.3,r,false);
+  // 屋外雪松：同一個網格重複繪製
+  const src=[];LIB.cedar.traverse(o=>o.isMesh&&src.push(o));const spots=[];
+  for(let i=0;i<44;i++){const t=i/44*PI*2+rnd(-.05,.05),r=rnd(18,32),x=cos(t)*r,z=sin(t)*r;if(abs(x)<8&&abs(z)<21||abs(z)<7&&abs(x)<22)continue;spots.push([x,z,rnd(1,1.9),t])}
+  for(const z of[-8.4,8.4])for(const x of[-1,1])spots.push([x*rnd(19,24),z,1.2,z]);
+  for(const o of src){const im=new THREE.InstancedMesh(o.geometry,o.material,spots.length);im.frustumCulled=false;
+    spots.forEach(([x,z,s,r],i)=>{dummy.position.set(x,-.05,z);dummy.rotation.set(0,r,0);dummy.scale.setScalar(s);dummy.updateMatrix();im.setMatrixAt(i,M4.multiplyMatrices(dummy.matrix,o.matrixWorld))});scene.add(im)}
+}
+let pendulum=null;
+function makeSleigh(){ // 朝 +z 前進，原點在中間；兩隻馴鹿在前
+  const g=new THREE.Group();g.legs=[];const b=cloneModel('sleigh');b.scale.setScalar(2.2);b.position.z=-1.45;g.add(b);
+  for(const x of[-.62,.62]){const d=cloneModel('reindeer');d.scale.setScalar(2.05);d.position.set(x,0,1.85);g.add(d);
+    g.legs.push(...['frontUpperL','backUpperR','frontUpperR','backUpperL'].map(n=>bone(d,n)))}
+  g.add(mesh(merge([-1,1].map(s=>part(rbox(.06,.06,2.6,.03),'#5b2f1a',s*.62,.95,.35)))));
+  return g;
+}
+function makeActor(kind){
+  const g=new THREE.Group(),inner=cloneModel(kind),K=KIND[kind];g.add(inner);
+  const B=n=>bone(inner,n),L=B('upperArmL'),R=B('upperArmR');
+  return {kind,g,inner,k:K.s,arms:[R,L],legs:kind==='snowman'?[]:[B('upperLegR'),B('upperLegL')],head:B('head'),x:0,z:0,rot:0,raise:0,low:0,step:random()*9,moving:false,hop:0,hopV:0,squash:0};
+}
+
+/* ========================= 聖誕樹（玩家） ========================= */
+const LEAVES=360;
+const leafGeo=(()=>{const g=new THREE.SphereGeometry(1,7,5);g.scale(.17,.085,.25);return g})();
+const leafCols=['#2f7d3a','#3b9447','#48a552','#276b34','#57b45b'].map(lin);
+const tree=(()=>{
+  const g=new THREE.Group(),jelly=new THREE.Group();g.add(jelly);
+  const B='#7a4a2a',a=[part(cyl(.1,.27,2.05,12),B,0,1.2,0)];
+  for(let i=0;i<13;i++){const y=.72+i*.115,l=.75*(1-(y-.5)/2)+.05,t=i*2.4;a.push(part(cyl(.025,.055,l,6),B,cos(t)*l/2,y,sin(t)*l/2,{rz:-PI/2+.25,ry:-t}))}
+  const wood=mesh(merge(a));jelly.add(wood);
+  const legs=[-1,1].map(s=>{const l=mesh(merge([part(cyl(.09,.09,.3,8),B,0,-.08,0),part(rbox(.27,.2,.42,.09),'#d8352a',0,-.22,.06),part(rbox(.24,.09,.24,.04),'#fff6ea',0,-.1,0)]));l.position.set(s*.2,.33,0);jelly.add(l);return l});
+  const leaves=new THREE.InstancedMesh(leafGeo,new THREE.MeshStandardMaterial({roughness:.8}),LEAVES);leaves.castShadow=true;leaves.frustumCulled=false;
+  const radius=y=>{const k=(y-.42)/1.85,t=(k*3)%1;return max(.05,.98*(1-k)+.12-(t*.2))};
+  const spots=[];
+  for(let i=0;i<LEAVES;i++){const k=1-sqrt((i+.5)/LEAVES);spots.push([.42+k*1.83,i*2.39996])}
+  shuffle(spots);
+  const local=spots.map(([y,t],i)=>{let r=radius(y)*rnd(.86,1);if(cos(t)>.74&&y>.8&&y<1.42)r=min(r,.56);dummy.position.set(sin(t)*r,y,cos(t)*r);dummy.rotation.set(rnd(.35,.8),t+rnd(-.3,.3),0,'YXZ');dummy.scale.setScalar(rnd(.95,1.3));dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);leaves.setColorAt(i,pick(leafCols));return dummy.position.clone()});
+  dummy.rotation.order='XYZ';
+  // 樹葉底色，讓樹冠看起來飽滿；掉葉後縮小露出樹枝
+  const core=mesh(merge([0,1,2].map(i=>part(new THREE.ConeGeometry(.8-i*.22,.95,14),'#24602f',0,.92+i*.52,0))));jelly.add(core,leaves);
+  const bc=['#d8352a','#f0c040','#3a8fd8','#e86aa8','#f4f4f4'].map(c=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.25,metalness:.15})),bg=sph(.105,12,10);
+  const balls=[];for(let i=0;balls.length<24;i++){const y=.55+(i%7)*.22,t=i*2.4+.5;if(cos(t)>.6&&y>.7&&y<1.5)continue; // 不擋臉
+    const m=mesh(bg,bc[balls.length%5]),r=radius(y)+.05;m.position.set(sin(t)*r,y,cos(t)*r);jelly.add(m);balls.push(m)}
+  const star=mesh(merge([0,1,2,3,4].map(i=>part(new THREE.ConeGeometry(.1,.24,4),'#ffd23c',-sin(i*PI*.4)*.14,cos(i*PI*.4)*.14,0,{rz:i*PI*.4,sz:.6})).concat(part(sph(.13,10,8),'#ffd23c',0,0,0,{sz:.6}))),new THREE.MeshStandardMaterial({vertexColors:true,emissive:0x8a5a00,roughness:.4}));star.position.y=2.42;jelly.add(star);
+  const face=new THREE.Group();
+  const open=mesh(merge([part(sph(.15,14,12),'#fff',-.19,.07,0),part(sph(.15,14,12),'#fff',.19,.07,0),part(sph(.085,12,10),'#1d1310',-.17,.07,.1),part(sph(.085,12,10),'#1d1310',.17,.07,.1),part(sph(.03,6,5),'#fff',-.14,.11,.175),part(sph(.03,6,5),'#fff',.2,.11,.175)]),clay,false);
+  const shut=mesh(merge([-1,1].flatMap(s=>[part(rbox(.22,.05,.05,.02),'#1d1310',s*.2,.11,.1,{rz:-s*.5}),part(rbox(.22,.05,.05,.02),'#1d1310',s*.2,.03,.1,{rz:s*.5})])),clay,false);
+  const smile=mesh(merge([part(new THREE.TorusGeometry(.1,.027,6,12,PI),'#1d1310',0,-.1,.09,{rz:PI}),part(sph(.06,8,6),'#ff8f7a',-.34,-.08,0),part(sph(.06,8,6),'#ff8f7a',.34,-.08,0)]),clay,false);
+  const ooh=mesh(merge([part(sph(.08,10,8),'#1d1310',0,-.16,.07,{sy:1.2})]),clay,false);
+  face.add(open,shut,smile,ooh);face.position.set(0,1.12,.78);jelly.add(face);
+  scene.add(g);
+  return {g,jelly,legs,leaves,local,balls,core,face,open,shut,smile,ooh};
+})();
+function treeLook(hp){
+  const k=hp/100;tree.leaves.count=Math.round(LEAVES*k);
+  tree.core.visible=k>.3;tree.core.scale.set(lerp(.35,1,k),1,lerp(.35,1,k));
+  tree.balls.forEach((b,i)=>b.visible=i<Math.ceil(tree.balls.length*k-.001));
+  tree.face.position.z=lerp(.27,.77,min(1,k*1.4));
+}
+function treeFace(mode){tree.open.visible=mode!=='hurt';tree.shut.visible=mode==='hurt';tree.smile.visible=mode==='happy';tree.ooh.visible=mode!=='happy'}
+
+// 果凍擺動：整棵樹愈高的地方被甩得愈遠
+const bend={value:new THREE.Vector2()},bendV=new THREE.Vector2(),baseY={value:0};
+tree.g.traverse(o=>{if(!o.isMesh)return;const m=o.material=o.material.clone();
+  m.onBeforeCompile=sh=>{sh.uniforms.uBend=bend;sh.uniforms.uBase=baseY;
+    sh.vertexShader='uniform vec2 uBend;uniform float uBase;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+      vec4 wp=vec4(transformed,1.0);
+      #ifdef USE_INSTANCING
+        wp=instanceMatrix*wp;
+      #endif
+      wp=modelMatrix*wp;float bh=max(0.0,wp.y-uBase);wp.xz+=uBend*bh*bh;wp.y-=dot(uBend,uBend)*bh*bh*bh*.5;
+      vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)}});
+
+/* ---------- 掉落的樹葉與碎片粒子 ---------- */
+function particles(geo,n,mat){
+  const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;const a=Array.from({length:n},()=>({on:false}));let next=0;
+  M4.makeScale(0,0,0);for(let i=0;i<n;i++){m.setMatrixAt(i,M4);m.setColorAt(i,leafCols[0])}scene.add(m);
+  return {m,a,
+    add(p,c){const i=next;next=(next+1)%n;a[i]=Object.assign({on:true,rx:random()*6,ry:random()*6,vr:rnd(-7,7),s:1,life:1e9},p);m.setColorAt(i,c);m.instanceColor.needsUpdate=true},
+    clear(){M4.makeScale(0,0,0);a.forEach((p,i)=>{p.on=false;m.setMatrixAt(i,M4)});m.instanceMatrix.needsUpdate=true},
+    step(dt,leaf){let ch=false;for(let i=0;i<n;i++){const p=a[i];if(!p.on)continue;ch=true;
+      p.vy-=(leaf?7:16)*dt;if(leaf&&p.vy<-2.2)p.vy=-2.2;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=1-1.6*dt;p.vz*=1-1.6*dt;p.rx+=p.vr*dt;p.ry+=p.vr*.6*dt;p.life-=dt;
+      p.x=clamp(p.x,-RX+.3,RX-.3);p.z=clamp(p.z,-RZ+.3,RZ-.3);
+      if(p.y<.05){p.y=.05;if(leaf){p.on=false;p.rx=0}else{p.vy*=-.4;p.vx*=.6;p.vz*=.6}}
+      if(p.life<0)p.on=false;
+      dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx,p.ry,0);dummy.scale.setScalar(p.life<0?0:p.s*min(1,p.life*4));dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)}
+      if(ch)m.instanceMatrix.needsUpdate=true}};
+}
+const fallen=particles(leafGeo,LEAVES,new THREE.MeshStandardMaterial({roughness:.9}));
+const bits=particles(new THREE.BoxGeometry(.14,.14,.14),160,new THREE.MeshStandardMaterial({roughness:.8}));
+function burst(x,y,z,cols,n,sp=4){for(let i=0;i<n;i++){const t=random()*PI*2,s=rnd(.3,1)*sp;bits.add({x,y,z,vx:cos(t)*s,vz:sin(t)*s,vy:rnd(1,5),s:rnd(.5,1.2),life:rnd(.4,.8)},cols[i%cols.length])}}
+
+/* ========================= 聲音 ========================= */
+const audio=(()=>{
+  let ctx,master,noise,timer,next=0,idx=0,muted=store.get('treedash.mute')==='1',playing=false,beat=0,crack=0;
+  // Jingle Bells（1857，公版）[音高, 拍]
+  const V='G4 E5 D5 C5 G4:4 G4 E5 D5 C5 A4:4 A4 F5 E5 D5 B4:4 G5 G5 F5 D5 E5:4 G4 E5 D5 C5 G4:4 G4 E5 D5 C5 A4:4 A4 F5 E5 D5 G5 G5 G5 G5 A5 G5 F5 D5 C5:2 G5:2';
+  const C='E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 E5 D5 D5 E5 D5:2 G5:2 E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4';
+  const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11},hz=n=>440*2**((N[n[0]]+(+n[1])*12-57)/12);
+  const tune=(C+' '+V).split(' ').map(s=>{const[a,b]=s.split(':');return[hz(a),+(b||1)]});
+  const chords='C C C C F C D G C C C C F C G C C C F F G G C C C C F F G G C G'.split(' ');
+  const root={C:'C3',F:'F3',G:'G3',D:'D3'};
+  function init(){
+    if(ctx)return; const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    ctx=new A();master=ctx.createGain();master.gain.value=muted?0:.8;const c=ctx.createDynamicsCompressor();master.connect(c);c.connect(ctx.destination);
+    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
+  }
+  function tone(f,t,dur,vol,type='sine',f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02)}
+  function hiss(t,dur,vol,f,q=1,f2){const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;b.type='bandpass';b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+dur);b.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b);b.connect(g);g.connect(master);s.start(t,random()*.5);s.stop(t+dur)}
+  const box=(f,t,v)=>{tone(f*2,t,1.1,v);tone(f*4,t,.5,v*.35);tone(f*8.1,t,.12,v*.18)};
+  function tick(){
+    if(!ctx||ctx.state!=='running')return; const now=ctx.currentTime;
+    if(now>crack){hiss(now,rnd(.015,.05),rnd(.02,.07),rnd(700,2600),3);crack=now+rnd(.05,.4)}
+    if(!playing)return; if(next<now-.3)next=now+.05;
+    while(next<now+.25){
+      const spb=60/lerp(150,235,clamp(game.time/70,0,1)),[f,b]=tune[idx];box(f,next,.12);
+      for(let k=Math.ceil(beat-1e-6);k<beat+b-1e-6;k++){const r=hz(root[chords[floor(k/4)%chords.length]]),t=next+(k-beat)*spb;k%2?tone(r*3,t,.4,.035):tone(r*2,t,.6,.07)}
+      next+=b*spb;beat+=b;idx++;if(idx>=tune.length){idx=0;beat=0}
+    }
+  }
+  const T=()=>ctx.currentTime, on=f=>(...a)=>{if(ctx&&ctx.state==='running')f(...a)};
+  let lastWarn=0;
+  return {
+    start(){init();if(!ctx)return;ctx.resume();playing=true;idx=beat=0;next=ctx.currentTime+.15;timer=timer||setInterval(tick,60)},
+    stop(){playing=false}, suspend(){ctx&&ctx.suspend()}, resume(){ctx&&ctx.resume()},
+    get muted(){return muted}, toggle(){muted=!muted;store.set('treedash.mute',muted?'1':'0');if(master)master.gain.value=muted?0:.8},
+    warn:on(air=>{if(T()-lastWarn<.07)return;lastWarn=T();tone(air?880:520,T(),.09,.06,'square')}),
+    throw:on(()=>hiss(T(),.2,.22,500,1.2,2200)), jump:on(()=>tone(260,T(),.2,.16,'sine',620)), land:on(()=>tone(150,T(),.09,.12,'sine',80)),
+    hurt:on(()=>{tone(420,T(),.32,.2,'sawtooth',90);hiss(T(),.25,.3,1800,.7,500)}),
+    bells:on(()=>{for(let i=0;i<14;i++){const t=T()+i*.11;hiss(t,.07,.16,7200,6);tone(3100+(i%2)*420,t,.09,.035)}}),
+    over:on(()=>[392,330,262,196].forEach((f,i)=>box(f,T()+i*.22,.16))), plop:on(()=>tone(rnd(300,600),T(),.07,.04))
+  };
+})();
+
+/* ========================= 遊戲狀態 ========================= */
+const P={x:0,z:0,y:0,vy:0,kx:0,kz:0,hp:100,inv:0,duck:false,air:false,face:0,sy:1,sv:0,step:0,buf:0,speedNow:0};
+const cam={yaw:0,pitch:.42,shake:0,pos:new THREE.Vector3(0,4,8)};
+const input={jx:0,jy:0,keys:new Set(),duckBtn:false};
+const game={state:'title',time:0,gifts:0,bigs:0,attacks:[],actors:[],squads:[],sleigh:null,spawnI:0,nextElf:0,nextSleigh:0,seen:new Set(),overT:0,clock:0,flags:{}};
+let best=parseFloat(store.get('treedash.best'))||0;
+const ramp=a=>lerp(a[0],a[1],clamp(game.time/CFG.ramp,0,1));
+const isFast=()=>game.time>=CFG.fastAt, isCrazy=()=>game.time>=CFG.crazyAt;
+const fwd=()=>[-sin(cam.yaw),-cos(cam.yaw)];
+// 是否在鏡頭看得到的前、左、右方
+function visibleFrom(x,z){const[fx,fz]=fwd(),dx=x-P.x,dz=z-P.z,l=hypot(dx,dz)||1;return(dx*fx+dz*fz)/l>-.08}
+
+/* ---------- 牆邊路線：用一個長度 s 表示繞房間一圈的位置 ---------- */
+const TX=9.3,TZ=7.55,LOOP=4*(TX+TZ);
+function track(s){s=((s%LOOP)+LOOP)%LOOP;
+  if(s<2*TX)return{x:-TX+s,z:-TZ,nx:0,nz:1,edge:min(s,2*TX-s)};s-=2*TX;
+  if(s<2*TZ)return{x:TX,z:-TZ+s,nx:-1,nz:0,edge:min(s,2*TZ-s)};s-=2*TZ;
+  if(s<2*TX)return{x:TX-s,z:TZ,nx:0,nz:-1,edge:min(s,2*TX-s)};s-=2*TX;
+  return{x:-TX,z:TZ-s,nx:1,nz:0,edge:min(s,2*TZ-s)}}
+const doorS=d=>[TX+d.off,2*TX+TZ+d.off,3*TX+2*TZ-d.off,4*TX+3*TZ-d.off][d.side];
+const loopDist=(a,b)=>{let d=((b-a)%LOOP+LOOP)%LOOP;return d>LOOP/2?d-LOOP:d};
+function chooseSpot(self){
+  let best=null,bs=1e9;
+  for(let i=0;i<26;i++){const s=random()*LOOP,t=track(s);if(t.edge<1.6||!visibleFrom(t.x,t.z))continue;
+    let ok=true;for(const o of game.actors)if(o!==self&&abs(loopDist(o.goal,s))<2.1)ok=false;if(!ok)continue;
+    const sc=abs(loopDist(self.s,s))+random()*9;if(sc<bs){bs=sc;best=s}}
+  return best;
+}
+const openDoor=(d,sec)=>{d.until=max(d.until,game.clock+sec)};
+
+/* ---------- 預警圖形 ---------- */
+const unit=new THREE.BoxGeometry(1,1,1),flat=new THREE.PlaneGeometry(1,1);flat.rotateX(-PI/2);
+const redMat=o=>new THREE.MeshBasicMaterial({color:0xff1408,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+let layerN=0;
+function telegraph(a){
+  const g=new THREE.Group(),L=a.len,w=a.w;a.mFill=redMat(.3);a.mEdge=redMat(.9);
+  const add=(geo,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.renderOrder=3;g.add(m);return m};
+  if(a.air){const h=a.size,y=a.y,t=.07;
+    add(unit,a.mFill,0,y,L/2,w,h,L);
+    for(const sx of[-1,1])for(const sy of[-1,1])add(unit,a.mEdge,sx*w/2,y+sy*h/2,L/2,t,t,L);
+    for(const z of[0,L]){for(const s of[-1,1]){add(unit,a.mEdge,0,y+s*h/2,z,w,t,t);add(unit,a.mEdge,s*w/2,y,z,t,h,t)}}
+    a.prog=add(unit,a.mFill,0,y,0,w,h,.05);
+  }else{const y=.04+(layerN++%12)*.003;
+    add(flat,a.mFill,0,y,L/2,w,1,L);for(const s of[-1,1])add(flat,a.mEdge,s*w/2,y+.002,L/2,.09,1,L);
+    a.prog=add(flat,a.mFill,0,y+.001,0,w,1,.01);
+  }
+  g.position.set(a.sx,0,a.sz);g.rotation.y=Math.atan2(a.dx,a.dz);scene.add(g);a.tele=g;
+}
+function rayLen(x,z,dx,dz){ // 到地毯另一頭的距離
+  const bx=HX+.55,bz=HZ+.55;return min(dx?((dx>0?bx:-bx)-x)/dx:1e9,dz?((dz>0?bz:-bz)-z)/dz:1e9)}
+function lateral(a,x=P.x,z=P.z){return abs((x-a.sx)*a.dz-(z-a.sz)*a.dx)}
+const hitR=a=>CFG.player.radius+a.size*.42;
+const aimedCount=()=>game.attacks.reduce((n,a)=>n+(a.aimed?1:0),0);
+
+/* ---------- 產生一次攻擊 ---------- */
+function createAttack(owner,type,warn,spd){
+  const x=owner.x,z=owner.z,n=owner.n,within=(tx,tz)=>{const l=hypot(tx-x,tz-z)||1;return((tx-x)*n[0]+(tz-z)*n[1])/l>=cos(CFG.maxAngle)};
+  let tx,tz,aimed=false,air=game.time>=CFG.airFrom&&random()<.5;
+  if(aimedCount()<CFG.aim.find(c=>game.time>=c[0])[1]&&random()<CFG.aimChance&&within(P.x,P.z)){
+    aimed=true;tx=P.x;tz=P.z;const o=game.attacks.find(a=>a.aimed);if(o)air=o.air; // 兩個瞄準攻擊同種類，才有辦法一次躲掉
+  }else{
+    let bs=-1;for(let i=0;i<14;i++){const cx=rnd(-HX,HX),cz=rnd(-HZ,HZ);if(!within(cx,cz))continue;
+      let d=hypot(cx-P.x,cz-P.z);for(const a of game.attacks)d=min(d,hypot(cx-a.tx,cz-a.tz));const l=hypot(cx-x,cz-z)||1;d+=random()*2;if(abs((P.x-x)*(cz-z)-(P.z-z)*(cx-x))/l<1.3)d*=.3;if(d>bs){bs=d;tx=cx;tz=cz}}
+    if(bs<0){tx=x+n[0]*8;tz=z+n[1]*8}
+  }
+  const l=hypot(tx-x,tz-z)||1,size=CFG.size[type];
+  const a={type,air,aimed,tx,tz,sx:x,sz:z,dx:(tx-x)/l,dz:(tz-z)/l,size,w:size+.3,warn,speed:spd,t:0,d:0,fly:false,owner,color:floor(random()*GC.length)};
+  a.y=air?(type==='big'?1.38+size/2:1.9):size/2;a.len=rayLen(x,z,a.dx,a.dz);
+  telegraph(a);
+  a.obj=mesh(projGeo(type,a.color));a.obj.scale.setScalar(.01);scene.add(a.obj);
+  game.attacks.push(a);audio.warn(air);owner.rotGoal=Math.atan2(a.dx,a.dz);return a;
+}
+function dropTele(a){if(!a.tele)return;scene.remove(a.tele);a.mFill.dispose();a.mEdge.dispose();a.tele=null}
+function removeAttack(a){dropTele(a);scene.remove(a.obj);const i=game.attacks.indexOf(a);if(i>=0)game.attacks.splice(i,1)}
+const whiteBits=[lin('#fff'),lin('#dbe9ff')];
+function updateAttacks(dt){
+  for(const a of [...game.attacks]){
+    a.t+=dt;
+    const danger=lateral(a)<hitR(a)+.12;
+    if(a.tele){const p=1/(1+Math.exp(-14*((a.t%.16)/.16-.5)))*.1;a.mEdge.opacity=danger?.95:.32;a.mFill.opacity=(danger?.36+p:.11)*(a.air?.6:1)}
+    if(!a.fly){
+      const k=clamp(a.t/a.warn,0,1),o=a.owner;
+      if(a.air)a.prog.position.z=a.len*k;else{a.prog.scale.z=max(.01,a.len*k);a.prog.position.z=a.len*k/2}
+      o.raise=a.air?k:0;o.low=a.air?0:k;
+      const s=a.size*min(1,k*3)*(1+sin(a.t*22)*.05),hy=KIND[o.kind].h;
+      if(a.air)a.obj.position.set(a.sx,hy+a.size/2+.05,a.sz);else a.obj.position.set(a.sx+a.dx*(.75+a.size*.3),a.size/2+.1+sin(k*PI)*.3,a.sz+a.dz*(.75+a.size*.3));
+      a.obj.scale.setScalar(s);a.obj.rotation.y=o.g.rotation.y;
+      if(a.t>=a.warn){a.fly=true;a.y0=a.obj.position.y;o.squash=1;o.raise=o.low=0;if(a.type!=='snow'){game.gifts++;if(a.type==='big')game.bigs++}audio.throw()}
+    }else{
+      const d0=a.d;a.d+=a.speed*dt;
+      const y=lerp(a.y0,a.y,min(1,a.d/1.6)),st=1+.16*sin(a.t*30);
+      a.obj.position.set(a.sx+a.dx*a.d,y,a.sz+a.dz*a.d);
+      a.obj.rotation.set(0,Math.atan2(a.dx,a.dz),0);if(a.air)a.obj.rotateZ(a.d*.5);else a.obj.rotateX(a.d*.9);
+      a.obj.scale.set(a.size*(2-st),a.size*(2-st),a.size*st);
+      const R=hitR(a),lat=lateral(a),al=(P.x-a.sx)*a.dx+(P.z-a.sz)*a.dz;
+      if(lat<R){const h=sqrt(R*R-lat*lat);
+        if(al+h>d0&&al-h<a.d){const top=P.y+(P.duck?CFG.player.duckH:CFG.player.standH);
+          const hit=a.air?(top>a.y-a.size/2+.1&&P.y<a.y+a.size*.5+.05):P.y<a.size*.7;
+          if(hit&&P.inv<=0&&game.state==='play'){hurt(CFG.dmg[a.type],a.dx,a.dz,a.type);boom(a);removeAttack(a);continue}}}
+      if(a.d>=a.len){boom(a);removeAttack(a)}
+    }
+  }
+}
+function boom(a){const p=a.obj.position;burst(p.x,p.y,p.z,a.type==='snow'?whiteBits:GC[a.color].map(lin),a.type==='big'?16:9)}
+function hurt(dmg,dx,dz,type){
+  if(P.inv>0||game.state!=='play')return;
+  const before=Math.round(LEAVES*P.hp/100);P.hp=max(0,P.hp-dmg);const after=Math.round(LEAVES*P.hp/100);
+  for(let i=after;i<before;i++){const l=tree.local[i],c=cos(P.face),s=sin(P.face);
+    fallen.add({x:P.x+l.x*c+l.z*s,y:P.y+l.y,z:P.z-l.x*s+l.z*c,vx:dx*rnd(1,5)+rnd(-2.5,2.5),vz:dz*rnd(1,5)+rnd(-2.5,2.5),vy:rnd(0,4)},pick(leafCols))}
+  treeLook(P.hp);P.inv=CFG.player.inv;const k=type==='sleigh'?17:type==='big'?11:8;P.kx=dx*k;P.kz=dz*k;P.sv=-11;
+  cam.shake=type==='sleigh'?1:.55;audio.hurt();if(navigator.vibrate)try{navigator.vibrate(dmg>=20?[60,30,90]:60)}catch(e){}
+  if(P.hp<=0)die();
+}
+
+/* ---------- 聖誕老人、雪人 ---------- */
+function spawnThrower(kind){
+  const a=makeActor(kind);const nth=game.actors.filter(o=>o.kind==='santa').length;
+  a.m=kind==='snowman'?CFG.tempo.snowman:nth===1?CFG.tempo.santa2:CFG.tempo.santa;a.cd=.25;a.burst=0;a.s=a.goal=0;game.seen.add(kind);scene.add(a.g);
+  const vis=doors.filter(d=>visibleFrom(d.x,d.z)),d=pick(vis.length?vis:doors);
+  if(game.time<.5){ // 第一位一開始就在屋內
+    a.s=TX+3.4;const t=track(a.s);a.x=t.x;a.z=t.z;a.goal=a.s;a.state='idle';a.cd=.5;
+  }else{a.state='enter';a.door=d;a.x=d.x-d.nx*3.5;a.z=d.z-d.nz*3.5;a.s=doorS(d);a.goal=a.s;a.goal=chooseSpot(a)??a.s}
+  game.actors.push(a);
+}
+function walkTo(a,x,z,step){const dx=x-a.x,dz=z-a.z,l=hypot(dx,dz);a.moving=true;if(l>.01)a.rotGoal=Math.atan2(dx,dz);if(l<=step){a.x=x;a.z=z;return true}a.x+=dx/l*step;a.z+=dz/l*step;return false}
+const activeThrowers=()=>game.actors.reduce((n,a)=>n+(a.state==='wind'?1:0),0);
+function startThrow(a){
+  const t=track(a.s);a.n=[t.nx,t.nz];a.state='wind';
+  let type=a.kind==='snowman'?'snow':(game.time>=CFG.bigFrom&&random()<CFG.bigChance?'big':'small');
+  const warn=(ramp(CFG.santaWarn)+(type==='big'?CFG.bigWarnAdd:0))*(isFast()?CFG.santaFast:1)/a.m;
+  a.atk=createAttack(a,type,warn,shotSpeed(type));
+}
+const shotSpeed=type=>ramp(CFG.speed)*(isFast()?CFG.speedFast:1)*(type==='big'?CFG.bigSpeed:1);
+function updateThrowers(dt){
+  const cap=CFG.caps.find(c=>game.time>=c[0])[1];
+  for(const a of shuffle([...game.actors])){
+    a.moving=false;const step=5.6*a.m*dt;
+    if(a.state==='enter'){openDoor(a.door,.5);const t=track(a.s);if(walkTo(a,t.x,t.z,step))a.state='walk'}
+    else if(a.state==='walk'){
+      const d=loopDist(a.s,a.goal);if(abs(d)<=step){a.s=a.goal;a.state='idle';a.cd=min(a.cd,.12)}else a.s+=Math.sign(d)*step;
+      const t=track(a.s);a.x=t.x;a.z=t.z;a.moving=true;if(abs(t.nx))a.rotGoal=Math.sign(d)*t.nx<0?0:PI;else a.rotGoal=Math.sign(d)*t.nz>0?PI/2:-PI/2;
+    }else if(a.state==='wind'){
+      if(a.atk.fly){a.state='idle';if(a.kind==='snowman'&&++a.burst<3)a.cd=.12;else{const sn=a.kind==='snowman';a.burst=0;a.cd=(sn?CFG.snowRest:rnd(...CFG.rest))/a.m*(isCrazy()?.7:1);if(random()<.6)a.move=true}}
+    }else{
+      a.cd-=dt;a.rotGoal=Math.atan2(P.x-a.x,P.z-a.z);
+      if(a.move&&a.cd<.5){a.move=false;const s=chooseSpot(a);if(s!=null){a.goal=s;a.state='walk'}}
+      else if(a.cd<=0){
+        if(!visibleFrom(a.x,a.z)){const s=chooseSpot(a);if(s!=null){a.goal=s;a.state='walk'}}
+        else if(activeThrowers()<cap)startThrow(a);
+      }
+    }
+    animActor(a,dt);
+  }
+}
+function animActor(a,dt){
+  const g=a.g;let d=(a.rotGoal??a.rot)-a.rot;d=Math.atan2(sin(d),cos(d));a.rot+=d*min(1,dt*12);
+  if(game.sleigh&&game.sleigh.run&&a.hop<=0&&abs(a.z-game.sleigh.z)<2.1&&abs(a.x-game.sleigh.x)<7)a.hopV=11; // 雪橇經過時跳開
+  if(a.hopV||a.hop>0){a.hop+=a.hopV*dt;a.hopV-=26*dt;if(a.hop<=0){a.hop=0;a.hopV=0;a.squash=1}}
+  a.step+=dt*(a.moving?13:3);a.squash=max(0,a.squash-dt*4);
+  const bob=a.moving?abs(sin(a.step))*.2:0,sq=1+(a.moving?sin(a.step*2)*.06:sin(a.step)*.025)-sin(a.squash*PI)*.2+(a.raise||a.low?.05:0);
+  g.position.set(a.x,bob+a.hop,a.z);g.rotation.y=a.rot;a.inner.scale.set(a.k/sqrt(sq),a.k*sq,a.k/sqrt(sq));
+  a.legs.forEach((l,i)=>l.rotation.x=a.moving?sin(a.step+i*PI)*.8:0);
+  // 手臂：舉高＝空中攻擊、往前＝地面攻擊
+  const up=min(1,a.raise*4),lo=min(1,a.low*4),sw=sin(a.squash*PI);
+  a.arms.forEach((r,i)=>{const s=i?1:-1;r.rotation.z=s*(up*1.35+(a.moving?.15*sin(a.step*2):0));r.rotation.y=-s*(lo*1.25+sw*1.3+(a.moving?sin(a.step+i*PI)*.35:0))});
+  if(a.head){a.head.rotation.z=a.moving?sin(a.step)*.1:sin(a.step*.5)*.05;a.head.rotation.x=-up*.2+sw*.25}
+}
+
+/* ---------- 小精靈小隊 ---------- */
+function spawnElves(){
+  const n=isFast()?12:game.time>=CFG.elfSeven?7:5,[fx,fz]=fwd();
+  const sides=[[0,-1],[1,0],[0,1],[-1,0]].map(([x,z],i)=>({i,x,z,v:x*fx+z*fz})).sort((a,b)=>b.v-a.v+rnd(-.35,.35));
+  const use=n===12?sides.slice(0,2):[sides[0]],sq={elves:[],phase:'enter',t:0,wait:0};game.seen.add('elf');
+  use.forEach(sd=>{const c=n/use.length,ns=sd.i%2===0,d=doors.find(o=>o.side===sd.i&&o.off===0),gap=min(1.9,(ns?HX*2:HZ*2)/c);
+    for(let k=0;k<c;k++){const e=makeActor('elf'),off=(k-(c-1)/2)*gap;e.door=d;e.n=[d.nx,d.nz];e.m=1;
+      e.line=ns?[off,sd.z*6.75]:[sd.x*8.2,off];e.inP=[d.x+d.nx*1.2,d.z+d.nz*1.2];
+      const o=2.2+Math.abs(k-(c-1)/2)*.8;e.x=e.outX=d.x-d.nx*o+(ns?rnd(-.6,.6):0);e.z=e.outZ=d.z-d.nz*o+(ns?0:rnd(-.6,.6));e.leg=0;e.state='enter';sq.elves.push(e);scene.add(e.g)}});
+  sq.order=shuffle([...sq.elves]);game.squads.push(sq);
+}
+function updateElves(dt){
+  for(const sq of [...game.squads]){
+    const tempo=isFast()?CFG.elfFast:1,step=8.5*tempo*dt;sq.t+=dt;let ready=0,gone=0;
+    for(const e of sq.elves){e.moving=false;
+      if(e.state==='enter'){if(e.leg===0){openDoor(e.door,.5);if(walkTo(e,...e.inP,step))e.leg=1}else if(walkTo(e,...e.line,step))e.state='ready'}
+      else if(e.state==='wind'){if(e.atk.fly){e.state='done'}}
+      else if(e.state==='leave'){if(e.leg===1){if(walkTo(e,...e.inP,step))e.leg=0}else{openDoor(e.door,.4);if(walkTo(e,e.outX,e.outZ,step))e.state='gone'}}
+      else e.rotGoal=Math.atan2(P.x-e.x,P.z-e.z);
+      if(e.state!=='enter')ready++;if(e.state==='gone'){gone++;e.g.visible=false}
+      animActor(e,dt);
+    }
+    if(sq.phase==='enter'&&ready===sq.elves.length){sq.phase='throw';sq.wait=.1;sq.stuck=0}
+    if(sq.phase==='throw'){sq.wait-=dt;
+      if(sq.order.length&&sq.wait<=0){const i=sq.order.findIndex(e=>visibleFrom(e.x,e.z));
+        if(i>=0){const e=sq.order.splice(i,1)[0];e.state='wind';e.atk=createAttack(e,'small',ramp(CFG.elfWarn)/tempo,shotSpeed('small'));sq.wait=ramp(CFG.elfEvery)/tempo;sq.stuck=0}
+        else if((sq.stuck+=dt)>2.5)sq.order.length=0} // 玩家一直背對就放棄離場
+      if(!sq.order.length&&sq.elves.every(e=>e.state!=='wind')){sq.phase='leave';sq.elves.forEach(e=>{e.state='leave';e.leg=1})}}
+    if(gone===sq.elves.length){sq.elves.forEach(e=>scene.remove(e.g));game.squads.splice(game.squads.indexOf(sq),1);game.nextElf=game.time+CFG.elfGap[isCrazy()?1:0]}
+  }
+}
+
+/* ---------- 馴鹿雪橇 ---------- */
+function spawnSleigh(){
+  const[fx]=fwd();const from=abs(fx)>.3?Math.sign(fx):(random()<.5?-1:1); // 從看得到的那一側進場
+  const lane=LANES.reduce((a,b)=>abs(b-P.z)<abs(a-P.z)?b:a),g=makeSleigh();
+  const s={g,dir:-from,x:from*(RX+5),z:lane,t:0,warn:ramp(CFG.sleighWarn),run:false};
+  s.doors=doors.filter(d=>d.side%2===1&&d.off===lane);s.doors.forEach(d=>openDoor(d,s.warn+1.5));
+  g.rotation.y=s.dir*PI/2;g.position.set(s.x,0,lane);scene.add(g);
+  const a={air:false,sx:from*RX,sz:lane,dx:s.dir,dz:0,len:RX*2,w:3.2,size:2.9};telegraph(a);s.tele=a;game.sleigh=s;game.seen.add('sleigh');audio.bells();
+}
+function endSleigh(){const s=game.sleigh;if(!s)return;dropTele(s.tele);scene.remove(s.g);game.sleigh=null}
+function updateSleigh(dt){
+  const s=game.sleigh;if(!s)return;s.t+=dt;const a=s.tele,danger=abs(P.z-s.z)<2.05;
+  a.mEdge.opacity=danger?.95:.4;a.mFill.opacity=danger?.38+.1*sin(s.t*30):.16;
+  const k=min(1,s.t/s.warn);a.prog.scale.z=max(.01,a.len*k);a.prog.position.z=a.len*k/2;
+  if(!s.run&&k>=1)s.run=true;
+  if(s.run){s.x+=s.dir*CFG.sleighSpeed*dt;
+    if(abs(P.z-s.z)<1.35+CFG.player.radius&&abs(P.x-s.x)<2.9+CFG.sleighSpeed*dt/2&&P.inv<=0)hurt(CFG.dmg.sleigh,s.dir*.45,P.z>=s.z?.9:-.9,'sleigh');
+    if(abs(s.x)>RX+6&&Math.sign(s.x)===s.dir){endSleigh();game.nextSleigh=game.time+CFG.sleighGap[isCrazy()?1:0];return}}
+  s.g.position.set(s.x,abs(sin(s.t*14))*.14,s.z);s.g.rotation.x=0;s.g.legs.forEach((l,i)=>l.rotation.x=sin(s.t*(s.run?26:9)+(i%2)*PI+(i>3?1:0))*(s.run?.9:.25));
+}
+
+/* ---------- 節奏導演 ---------- */
+function director(){
+  const t=game.time,f=game.flags;
+  while(game.spawnI<CFG.spawn.length&&t>=CFG.spawn[game.spawnI][0])spawnThrower(CFG.spawn[game.spawnI++][1]);
+  if(!f.fast&&isFast()){f.fast=1;banner('加速！')} if(!f.crazy&&isCrazy()){f.crazy=1;banner('瘋狂時刻！')}
+  const busy=!isCrazy()&&(game.squads.length||game.sleigh); // 60 秒前一次只來一波
+  if(!busy&&!game.squads.length&&t>=game.nextElf)spawnElves();
+  else if(!busy&&!game.sleigh&&t>=game.nextSleigh)spawnSleigh();
+}
+function banner(s){const b=$('banner');b.textContent=s;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+
+/* ========================= 玩家更新 ========================= */
+const JV=4*CFG.player.jumpH/CFG.player.airTime,GR=8*CFG.player.jumpH/CFG.player.airTime**2;
+function jump(){P.buf=.13}
+const keyOn=(...k)=>k.some(c=>input.keys.has(c));
+function updatePlayer(dt){
+  let ix=input.jx+(keyOn('KeyD','ArrowRight')?1:0)-(keyOn('KeyA','ArrowLeft')?1:0),iy=input.jy+(keyOn('KeyW','ArrowUp')?1:0)-(keyOn('KeyS','ArrowDown')?1:0);
+  const l=hypot(ix,iy);if(l>1){ix/=l;iy/=l}
+  const duck=input.duckBtn||keyOn('ShiftLeft','ShiftRight','KeyC');
+  if(duck&&P.air&&!P.duck)P.vy=min(P.vy,CFG.player.fastFall);P.duck=duck;
+  P.buf-=dt;if(P.buf>0&&!P.air){P.buf=0;P.air=true;P.vy=duck?JV*.75:JV;P.sy=min(P.sy,.8);P.sv=9;audio.jump()}
+  if(P.air){P.y+=P.vy*dt-GR*dt*dt/2;P.vy-=GR*dt;if(P.y<=0){P.y=0;P.vy=0;P.air=false;P.sv=-10;audio.land()}}
+  const[fx,fz]=fwd(),rx=-fz,rz=fx,sp=CFG.player.speed*(duck?CFG.player.duckMul:1);
+  const mx=(fx*iy+rx*ix)*sp,mz=(fz*iy+rz*ix)*sp;P.speedNow=hypot(mx,mz);
+  P.x=clamp(P.x+(mx+P.kx)*dt,-HX,HX);P.z=clamp(P.z+(mz+P.kz)*dt,-HZ,HZ);const dc=Math.exp(-7*dt);P.kx*=dc;P.kz*=dc;
+  if(P.speedNow>.4){let d=Math.atan2(mx,mz)-P.face;d=Math.atan2(sin(d),cos(d));P.face+=d*min(1,dt*14)}
+  P.inv=max(0,P.inv-dt);
+}
+function drawTree(dt){
+  // 直向彈簧：蹲＝整棵壓扁、起跳與下落＝拉長、落地＝壓扁後 Q 彈回來
+  const J=CFG.jelly,playing=game.state==='play';
+  const target=P.duck&&playing?J.duck:P.air?1+J.stretch*min(1,abs(P.vy)/JV):1;
+  for(let i=0;i<4;i++){const h=dt/4;P.sv+=((target-P.sy)*J.stiff-P.sv*(P.duck?J.damp*2:J.damp))*h;P.sy=clamp(P.sy+P.sv*h,.28,1.6)}
+  // 橫向彈簧：樹梢落後於身體
+  const vx=(P.x-(P.ox??P.x))/max(dt,.001),vz=(P.z-(P.oz??P.z))/max(dt,.001);P.ox=P.x;P.oz=P.z;
+  for(let i=0;i<4;i++){const h=dt/4;for(const[k,v]of[['x',vx],['y',vz]]){bendV[k]+=((clamp(-v*J.sway,-.09,.09)*(playing?1:0)-bend.value[k])*150-bendV[k]*6.5)*h;bend.value[k]=clamp(bend.value[k]+bendV[k]*h,-.14,.14)}}
+  baseY.value=P.y;
+  P.step+=dt*(P.speedNow>.4&&!P.air?P.speedNow*1.75:0);
+  const w=P.speedNow>.4&&!P.air?1:0,idle=sin(game.clock*3)*.015,s=P.sy+idle;
+  tree.g.position.set(P.x,P.y+w*abs(sin(P.step))*.1,P.z);tree.g.rotation.y=P.face;
+  tree.jelly.scale.set(1/sqrt(s),s,1/sqrt(s));tree.jelly.rotation.z=w*sin(P.step)*.09;tree.jelly.rotation.x=w*.09;
+  tree.legs.forEach((l,i)=>l.rotation.x=P.air?(i?.6:-.5):w*sin(P.step+i*PI)*.95);
+  tree.g.visible=!(P.inv>0&&game.state==='play'&&floor(P.inv*14)%2===0);
+  if(game.state==='play')treeFace(P.inv>.45?'hurt':P.air||P.hp<=25||game.attacks.some(a=>a.aimed)?'ooh':'happy');
+}
+
+/* ========================= 鏡頭 ========================= */
+const look=new THREE.Vector3(),want=new THREE.Vector3();
+function updateCamera(dt,snap){
+  const[fx,fz]=fwd(),D=camera.aspect<1?8.6:7.9;
+  let back=cos(cam.pitch)*D,up=sin(cam.pitch)*D+1.2;
+  const bx=RX-.8,bz=RZ-1.5,lim=(p,d,b)=>abs(d)<1e-4?99:((d>0?b:-b)-p)/d;
+  const free=max(1.6,min(lim(P.x,-fx,bx),lim(P.z,-fz,bz)));
+  if(back>free){up=max(up,min(6.6,up+(back-free)*.45));back=free}
+  want.set(P.x-fx*back,min(up,RH-.7),P.z-fz*back);cam.pos.lerp(want,snap?1:1-Math.exp(-22*dt));
+  camera.position.copy(cam.pos);cam.shake=max(0,cam.shake-dt*2);
+  if(cam.shake>0){const s=cam.shake*cam.shake*.45;camera.position.x+=rnd(-s,s);camera.position.y+=rnd(-s,s);camera.position.z+=rnd(-s,s)}
+  look.set(P.x+fx*2,1.25+P.y*.15,P.z+fz*2);camera.lookAt(look);
+  // 擋在鏡頭與樹之間的角色暫時隱藏
+  const ax=camera.position.x,az=camera.position.z,dx=P.x-ax,dz=P.z-az,L2=dx*dx+dz*dz||1;
+  const block=(x,z,r)=>{const t=((x-ax)*dx+(z-az)*dz)/L2,k=clamp(t,0,.86);return hypot(x-ax-dx*k,z-az-dz*k)<r};
+  for(const a of game.actors)a.g.visible=!block(a.x,a.z,1.25);
+  for(const q of game.squads)for(const e of q.elves)e.g.visible=e.state!=='gone'&&!block(e.x,e.z,.9);
+}
+function stageCamera(){ // 標題與結算用的固定鏡頭
+  const tall=camera.aspect<1,over=game.state==='over',sway=sin(game.clock*.35)*.35;
+  if(over){camera.position.set(sway,tall?3.6:3.1,RZ-.7);camera.lookAt(0,tall?2.1:1.9,-1)}
+  else{camera.position.set(sway,2.1,tall?8.4:7.4);camera.lookAt(0,tall?1.1:innerHeight<480?.75:1.45,0)}
+}
+
+/* ========================= 介面 ========================= */
+const arrows={l:[],r:[]};
+for(const s of['l','r'])for(let i=0;i<2;i++){const e=document.createElement('div');e.className='arrow '+s;e.style.top=(38+i*13)+'%';$('arrows').append(e);arrows[s].push(e)}
+const V3=new THREE.Vector3();
+function updateHUD(){
+  const c=P.hp<=25?'#e53a2c':P.hp<=50?'#f0c040':'#4fae4a';
+  $('fill').style.width=P.hp+'%';$('fill').style.background=c;$('pct').textContent=P.hp+'%';$('time').textContent=game.time.toFixed(1);
+  const n={l:0,r:0},[fx,fz]=fwd();
+  const mark=(x,z)=>{V3.set(x,1.2,z).applyMatrix4(camera.matrixWorldInverse);const behind=V3.z>-.1;V3.applyMatrix4(camera.projectionMatrix);
+    if(behind||abs(V3.x)>1){const side=(x-camera.position.x)*-fz+(z-camera.position.z)*fx>0?'r':'l';if(n[side]<2)n[side]++}};
+  for(const a of game.attacks)if(!a.fly)mark(a.sx,a.sz);if(game.sleigh&&!game.sleigh.run)mark(game.sleigh.tele.sx,game.sleigh.z);
+  for(const s of['l','r'])arrows[s].forEach((e,i)=>e.style.opacity=i<n[s]?.65+.35*sin(game.clock*22):0);
+  let hint=null,bt=.75;
+  if(game.time<CFG.hintUntil&&P.inv<=0)for(const a of game.attacks){if(lateral(a)>hitR(a))continue;
+    const al=(P.x-a.sx)*a.dx+(P.z-a.sz)*a.dz;if(al<a.d)continue;const t=(a.fly?0:a.warn-a.t)+(al-a.d)/a.speed;if(t<bt){bt=t;hint=a.air?'duck':'jump'}}
+  $('jump').classList.toggle('hint',hint==='jump');$('duck').classList.toggle('hint',hint==='duck');$('duck').classList.toggle('on',P.duck);$('jump').classList.toggle('on',P.air);
+  $('edge').style.opacity=clamp(P.inv/CFG.player.inv,0,1)*.9;
+}
+
+/* ========================= 流程 ========================= */
+const show=(...ids)=>['title','hud','pause','over'].forEach(i=>$(i).hidden=!ids.includes(i));
+function clearWorld(){
+  [...game.attacks].forEach(removeAttack);endSleigh();game.actors.forEach(a=>scene.remove(a.g));game.squads.forEach(q=>q.elves.forEach(e=>scene.remove(e.g)));
+  game.actors=[];game.squads=[];fallen.clear();bits.clear();pile.clear();doors.forEach(d=>d.until=-1);
+}
+function releaseInput(){input.keys.clear();input.jx=input.jy=0;input.duckBtn=false;$('nub').style.transform='';pointers.clear()}
+function startGame(){
+  clearWorld();releaseInput();
+  Object.assign(P,{x:0,z:1.5,y:0,vy:0,kx:0,kz:0,hp:100,inv:0,duck:false,air:false,face:PI,ox:0,oz:1.5,sy:1,sv:4,buf:0,speedNow:0});
+  Object.assign(cam,{yaw:0,pitch:.42,shake:0});
+  Object.assign(game,{state:'play',time:0,gifts:0,bigs:0,spawnI:0,nextElf:CFG.elfFrom,nextSleigh:CFG.sleighFrom,seen:new Set(),flags:{},overT:0});
+  tree.g.rotation.set(0,PI,0);treeLook(100);updateCamera(0,true);show('hud');document.activeElement&&document.activeElement.blur();audio.start();
+}
+function pauseGame(){if(game.state!=='play')return;game.state='pause';releaseInput();$('sound').textContent='聲音：'+(audio.muted?'關':'開');show('hud','pause');audio.suspend();$('resume').focus({preventScroll:true})}
+function resumeGame(){if(game.state!=='pause')return;game.state='play';show('hud');document.activeElement&&document.activeElement.blur();audio.resume()}
+function die(){game.state='dying';game.overT=0;P.duck=false;treeFace('hurt');audio.stop();audio.over();releaseInput();$('jump').classList.remove('hint');$('duck').classList.remove('hint')}
+function showOver(){
+  clearWorld();game.state='over';game.overT=0;const rec=game.time>best;if(rec){best=game.time;store.set('treedash.best',best.toFixed(2))}
+  Object.assign(P,{ox:0,oz:4.6,x:0,z:4.6,y:0,face:0,kx:0,kz:0,speedNow:0,air:false,inv:0,sy:1,sv:5});tree.g.rotation.set(0,0,0);treeLook(0);treeFace('ooh');
+  $('edge').style.opacity=0;$('rTime').textContent=game.time.toFixed(1)+' 秒';$('rBest').textContent=best.toFixed(1)+' 秒';$('rGift').textContent='0';$('rec').textContent=rec?'新紀錄！':'';
+  pile.build(game.gifts,game.bigs);show('over');
+}
+
+/* ---------- 結算的禮物小山 ---------- */
+const pile=(()=>{
+  const ms=giftGeo.map(g=>{const m=new THREE.InstancedMesh(g,clay,Math.ceil(CFG.maxPile/5));m.count=0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
+  let items=[],stand=[],dur=1,done=true,plop=0;const cz=-1.6,CELL=.42,N=40;
+  return {
+    clear(){items=[];stand.forEach(s=>scene.remove(s.g));stand=[];ms.forEach(m=>m.count=0);done=true},
+    build(total,bigs){
+      const n=min(total,CFG.maxPile),f=min(1,Math.cbrt(70/max(1,n))),R=.9+Math.cbrt(n)*.42,H=new Float32Array(N*N);done=false;dur=clamp(n*.022,.6,4.2);
+      const top=(x,z,r)=>{let h=0;const a=floor((x-r)/CELL+N/2),b=floor((x+r)/CELL+N/2),c=floor((z-r)/CELL+N/2),d=floor((z+r)/CELL+N/2);for(let i=a;i<=b;i++)for(let j=c;j<=d;j++)h=max(h,H[clamp(i,0,N-1)*N+clamp(j,0,N-1)]);return{h,a,b,c,d}};
+      for(let i=0;i<n;i++){const s=(random()<bigs/max(1,total)?1:.66)*f,r=s*.3;let bx=0,bz=0,bt=null,bs=1e9;
+        for(let k=0;k<7;k++){const t=random()*PI*2,q=sqrt(random())*R,x=cos(t)*q,z=sin(t)*q*.75,o=top(x,z,r),sc=o.h+q*q/R*.75;if(sc<bs){bs=sc;bx=x;bz=z;bt=o}}
+        for(let a=bt.a;a<=bt.b;a++)for(let b=bt.c;b<=bt.d;b++)H[clamp(a,0,N-1)*N+clamp(b,0,N-1)]=bt.h+s*.72;
+        items.push({x:bx,y:bt.h+s*.46,z:bz+cz,s,ry:random()*6,rx:rnd(-.14,.14),t:i/max(1,n)*dur,c:i%5,k:floor(i/5)})}
+      ms.forEach((m,c)=>m.count=Math.ceil(max(0,n-c)/5));
+      // 出現過的敵人站上禮物堆
+      const pos={santa:[0,0,1.35],snowman:[-R*.55,.1,1.1],elf:[R*.5,.25,1.3],sleigh:[0,-R*.55,.95]};let q=0;
+      for(const k of['sleigh','santa','snowman','elf'])if(game.seen.has(k)){const[x,z,s]=pos[k],o=top(x,z,.4),g=k==='sleigh'?makeSleigh():makeActor(k).g;if(k!=='sleigh')g.children[0].scale.setScalar(KIND[k].s);
+        g.scale.setScalar(k==='elf'?1.1:.9);if(k==='sleigh')g.rotation.y=PI/2-.35;g.visible=false;scene.add(g);stand.push({g,x,z:z+cz,y:o.h,t:dur+.35+q++*.3})}
+    },
+    step(t){
+      if(!done){let all=true;for(const p of items){const k=(t-p.t)/.45;if(k<1)all=false;const e=clamp(k,0,1),b=k>=1?0:(1-e*e)*7;
+          dummy.position.set(p.x,p.y+b,p.z);dummy.rotation.set(p.rx,p.ry+(1-e)*3,0);dummy.scale.setScalar(k<0?0:p.s);dummy.updateMatrix();ms[p.c].setMatrixAt(p.k,dummy.matrix)}
+        ms.forEach(m=>m.instanceMatrix.needsUpdate=true);$('rGift').textContent=Math.round(game.gifts*clamp(t/dur,0,1));if(t<dur&&t>plop){plop=t+.08;audio.plop()}
+        if(all){done=true;plop=0;$('rGift').textContent=game.gifts}}
+      for(const s of stand){const k=(t-s.t)/.4;s.g.visible=k>0;if(k>0)s.g.position.set(s.x,s.y+(k<1?(1-k*k)*6:abs(sin(t*3+s.x))*.12),s.z)}
+    }
+  };
+})();
+
+/* ========================= 操作 ========================= */
+const pointers=new Map();
+const setTouch=()=>document.body.classList.add('touch');if(coarse)setTouch();
+function turn(dx,dy){const k=3.6/max(520,min(innerWidth,innerHeight)*1.15);cam.yaw-=dx*k;cam.pitch=clamp(cam.pitch+dy*k*.7,.12,1.05)} // 往右滑看右邊
+function bind(el,role){
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')setTouch();if(game.state!=='play')return;e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}
+    pointers.set(e.pointerId,{role,x:e.clientX,y:e.clientY});
+    if(role==='jump')jump();if(role==='duck')input.duckBtn=true;if(role==='joy')joy(e);
+  });
+  el.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;if(p.role==='joy')joy(e);else{turn(e.clientX-p.x,e.clientY-p.y);p.x=e.clientX;p.y=e.clientY}});
+  const up=e=>{const p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);if(p.role==='duck')input.duckBtn=false;if(p.role==='joy'){input.jx=input.jy=0;$('nub').style.transform=''}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+}
+function joy(e){const b=$('joy').getBoundingClientRect(),R=b.width*.3;let x=(e.clientX-b.left-b.width/2)/R,y=(e.clientY-b.top-b.height/2)/R;const l=hypot(x,y);if(l>1){x/=l;y/=l}
+  $('nub').style.transform=`translate(${x*50}px,${y*50}px)`;const d=min(1,l);if(d<.16)input.jx=input.jy=0;else{input.jx=x;input.jy=-y}}
+bind(canvas,'look');bind($('jump'),'jump');bind($('duck'),'duck');bind($('joy'),'joy');
+const GAME_KEYS=/^(Key[WASDQEC]|Arrow|Space|Shift)/;
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){game.state==='play'?pauseGame():resumeGame();return}
+  if(game.state!=='play')return;if(GAME_KEYS.test(e.code))e.preventDefault();
+  input.keys.add(e.code);if(e.code==='Space'&&!e.repeat)jump();
+});
+addEventListener('keyup',e=>{input.keys.delete(e.code);if(game.state==='play'&&e.code==='Space')e.preventDefault()});
+addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();audio.suspend()}else if(game.state!=='pause')audio.resume()});
+addEventListener('blur',pauseGame);addEventListener('pagehide',pauseGame);
+$('start').onclick=$('again').onclick=startGame;$('pauseBtn').onclick=pauseGame;$('resume').onclick=resumeGame;
+$('sound').onclick=()=>{audio.toggle();$('sound').textContent='聲音：'+(audio.muted?'關':'開')};
+
+/* ========================= 主迴圈 ========================= */
+function ambient(dt){
+  const t=game.clock;fireLight.intensity=1.5+sin(t*11)*.15+sin(t*17.3)*.14;if(pendulum)pendulum.rotation.z=sin(t*3)*.12;
+  bulbs.forEach((b,i)=>b.material.color.setScalar((floor(t*1.6)%2===i)?1:.45));
+  for(const d of doors){const w=game.clock<d.until?1:0;if(d.open===w)continue;d.open+=clamp(w-d.open,-dt*4,dt*7);d.L.rotation.y=d.open*1.9;d.R.rotation.y=-d.open*1.9}
+  for(let i=0;i<snowN;i++){snowPos[i*3+1]-=dt*1.6;snowPos[i*3]+=sin(t+i)*dt*.15;if(snowPos[i*3+1]<0)snowPut(i,12)}snow.geometry.attributes.position.needsUpdate=true;
+}
+function step(dt){
+  game.clock+=dt;
+  if(game.state==='play'){
+    game.time+=dt;if(keyOn('KeyQ'))cam.yaw+=2.6*dt;if(keyOn('KeyE'))cam.yaw-=2.6*dt;
+    updatePlayer(dt);director();updateThrowers(dt);updateElves(dt);updateSleigh(dt);updateAttacks(dt);
+  }else if(game.state==='dying'){
+    game.overT+=dt;P.y=max(0,P.y-9*dt);P.inv=0;P.speedNow=0;updateAttacks(dt);updateSleigh(dt);game.actors.forEach(a=>{a.moving=false;animActor(a,dt)});if(game.overT>2)showOver();
+  }else if(game.state==='over'){game.overT+=dt;pile.step(game.overT)}
+  fallen.step(dt,true);bits.step(dt,false);ambient(dt);drawTree(dt);
+  if(game.state==='dying'){const k=min(1,max(0,game.overT-.35)/.7);tree.g.rotation.set(-k*k*PI/2*.96,P.face,0,'YXZ');tree.g.position.y=P.y+k*.2}
+  if(game.state==='play'||game.state==='dying'){updateCamera(dt);camera.updateMatrixWorld();updateHUD()}else stageCamera();
+}
+let last=performance.now(),slow=0,frames=0;
+function frame(now){
+  requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(document.hidden)return;
+  if(game.state!=='pause')step(min(raw,.05));
+  renderer.render(scene,camera);
+  // 畫面不順時自動降低解析度
+  if(game.state==='play'&&raw<.25){slow+=raw;if(++frames>=50){if(slow/frames>.023&&pixelRatio>.8){pixelRatio=max(.8,pixelRatio-.3);resize()}slow=frames=0}}
+}
+loadModels().then(()=>{decorate();$('start').disabled=false;$('start').textContent='開始逃跑'})
+  .catch(e=>{console.error(e);$('start').textContent='載入失敗，請重新整理'});
+treeLook(100);treeFace('happy');tree.g.rotation.y=0;show('title');requestAnimationFrame(frame);
+if(/[?&]debug/.test(location.search))window.DEBUG={game,P,cam,input,CFG,step,jump,startGame,renderer,scene,camera,hurt,spawnSleigh,spawnElves,lateral,hitR,createAttack};
+</script>
+</body>
+</html>
