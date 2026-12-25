@@ -4,7 +4,7 @@
 
 ### 👉 **[https://thortsui.github.io/Chistmax-tree-dash/](https://thortsui.github.io/Chistmax-tree-dash/)** 👈
 
-手機或電腦點開連結就能玩，不用安裝。
+手機或電腦點開連結就能玩，不用安裝。想放到手機主畫面：iPhone 用 Safari 的「分享 → 加入主畫面」，Android 用 Chrome 選單的「加到主畫面」。
 
 你是一棵會跑的聖誕樹，在木屋客廳裡躲開聖誕老人、雪人、小精靈和馴鹿雪橇，撐到樹葉掉光為止。
 
@@ -29,6 +29,7 @@
 | `index.html` | 遊戲本體；速度、傷害、難度都在程式開頭的 `CFG` |
 | `assets/models.js` | 打包好的 3D 模型（來自自製的黏土風模型庫） |
 | `tools/pack_assets.mjs` | 從模型庫挑模型、減面、壓縮成 `assets/models.js` 的工具 |
+| `icons/`、`manifest.webmanifest` | 加到手機主畫面時的圖示與設定 |
 | `vendor/` | Three.js r128、GLTFLoader、SkeletonUtils、meshopt 解碼器 |
 | `工作日誌/` | 每天做了什麼、測試結果、待辦 |
 
@@ -44,3 +45,5 @@
   - 聖誕樹改成果凍手感：蹲下整棵壓扁，跳起拉長，落地再彈回來。
   - 平均存活時間目標改為 30 秒（自動試玩 40 局平均 30.3 秒）。
   - 連結確認：遊戲網址（GitHub Pages）已用自動測試開啟，能載入、能遊玩。
+  - 新增主畫面圖示：用遊戲裡的聖誕樹算圖，加入主畫面後會全螢幕開啟。
+  - 飛行中的禮物和雪球加上速度線，飛得愈快線愈長。
